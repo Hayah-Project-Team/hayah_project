@@ -12,6 +12,14 @@ flutter run
 
 Firebase startup is configured for Android and iOS. The app initializes Firebase in `lib/main.dart`; registered app options are in `lib/firebase_options.dart`.
 
+### Run on Chrome
+
+The Flutter web platform files are in `web/`. The HAYAH Web app is registered in Firebase project `hayah-5a54b`, and its options are included in `lib/firebase_options.dart`. Run the app with:
+
+```sh
+flutter run -d chrome
+```
+
 ## Firebase project
 
 - Project: `HAYAH` (`hayah-5a54b`)

@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:hayah_project/main.dart';
+import 'package:hayah_project/core/widgets/hayah_app.dart';
 
 void main() {
   testWidgets('shows the initial donor eligibility questionnaire', (tester) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const HayahApp());
 
     expect(find.text('التقييم الطبي المبدئي'), findsOneWidget);
     expect(find.text('استبيان الأهلية السريع'), findsOneWidget);
@@ -16,7 +16,7 @@ void main() {
   testWidgets('updates the preliminary result when a health answer changes', (
     tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const HayahApp());
 
     await tester.tap(find.text('نعم'));
     await tester.pumpAndSettle();
