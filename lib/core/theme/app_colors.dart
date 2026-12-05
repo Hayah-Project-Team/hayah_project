@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
-abstract final class AppColors {
-  static const primary = Color(0xFF087F72);
-  static const background = Color(0xFFF7FAF9);
-  static const onBackground = Color(0xFF173A36);
-  static const outline = Color(0xFFE2EBE8);
-}
+class AppColors {
+  static const Color primaryTeal = Color(0xFF00897B);
+  static const Color lightTeal = Color(0xFFE0F2F1);
+  static const Color coralAccent = Color(0xFFFF7043);
+  static const Color softBackground = Color(0xFFFAFAFA);
+  static const Color cardSurface = Color(0xFFFFFFFF);
+  static const Color textDark = Color(0xFF1F2937);
+  static const Color textMuted = Color(0xFF6B7280);
+}  
