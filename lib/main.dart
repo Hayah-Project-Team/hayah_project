@@ -1,12 +1,17 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 import 'firebase_options.dart';
 import 'screens/eligibility_screen.dart';
+import 'screens/splash_screen.dart';
+
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  if (!kIsWeb) {
+    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  }
   runApp(const MyApp());
 }
 
@@ -21,6 +26,12 @@ class MyApp extends StatelessWidget {
       title: 'حياة',
       debugShowCheckedModeBanner: false,
       locale: const Locale('ar'),
+      builder: (context, child) {
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
@@ -57,8 +68,10 @@ class MyApp extends StatelessWidget {
           ),
         ),
       ),
-      initialRoute: EligibilityScreen.routeName,
-      routes: {EligibilityScreen.routeName: (_) => const EligibilityScreen()},
+      home: const SplashScreen(),
+      routes: {
+        EligibilityScreen.routeName: (_) => const EligibilityScreen(),
+      },
     );
   }
 }
