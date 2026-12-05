@@ -6,7 +6,6 @@ import 'firebase_options.dart';
 import 'screens/eligibility_screen.dart';
 import 'screens/splash_screen.dart';
 
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (!kIsWeb) {
