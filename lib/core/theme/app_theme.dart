@@ -6,15 +6,15 @@ abstract final class AppTheme {
   static ThemeData get light => ThemeData(
     useMaterial3: true,
     colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
-      primary: AppColors.primary,
-      surface: AppColors.background,
+      seedColor: AppColors.primaryTeal,
+      primary: AppColors.primaryTeal,
+      surface: AppColors.softBackground,
     ),
-    scaffoldBackgroundColor: AppColors.background,
+    scaffoldBackgroundColor: AppColors.softBackground,
     fontFamily: 'Arial',
     appBarTheme: const AppBarTheme(
-      backgroundColor: AppColors.background,
-      foregroundColor: AppColors.onBackground,
+      backgroundColor: AppColors.softBackground,
+      foregroundColor: AppColors.textDark,
       centerTitle: false,
       elevation: 0,
     ),
@@ -24,15 +24,15 @@ abstract final class AppTheme {
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: AppColors.outline),
+        borderSide: const BorderSide(color: AppColors.lightTeal),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: AppColors.outline),
+        borderSide: const BorderSide(color: AppColors.lightTeal),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+        borderSide: const BorderSide(color: AppColors.primaryTeal, width: 1.5),
       ),
     ),
   );
