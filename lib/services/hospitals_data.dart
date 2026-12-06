@@ -1,4 +1,4 @@
-import 'hospital_model.dart';
+import '../models/hospital_model.dart';
 
 const List<HospitalModel> hospitalsList = [
   HospitalModel(

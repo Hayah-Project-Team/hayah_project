@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'hospital_model.dart';
-import 'hospitals_data.dart';
+import '../models/hospital_model.dart';
+import '../services/hospitals_data.dart';
 
 class HospitalsScreen extends StatefulWidget {
   const HospitalsScreen({super.key});
