@@ -1,9 +1,8 @@
-
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 import 'firebase_options.dart';
-import 'screens/auth_screen.dart';
+import 'screens/register_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,7 +28,7 @@ class AuthPreviewApp extends StatelessWidget {
           seedColor: const Color(0xFF2A9D8F),
         ),
       ),
-      home: const AuthScreen(),
+      home: const RegisterScreen(),
     );
   }
 }

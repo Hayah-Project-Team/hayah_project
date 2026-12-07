@@ -38,7 +38,8 @@ class NotificationService {
     if (settings.authorizationStatus == AuthorizationStatus.denied) return;
 
     await _fm.setForegroundNotificationPresentationOptions(
-      alert: true,
+      // The app shows foreground alerts through Toastification.
+      alert: false,
       badge: true,
       sound: true,
     );

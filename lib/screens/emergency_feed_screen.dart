@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../core/widgets/app_bottom_navigation_bar.dart';
+import '../core/widgets/app_toast.dart';
 import '../models/emergency_request_model.dart';
 import '../services/emergency_feed_service.dart';
 import '../services/notification_service.dart';
+import 'home_screen.dart';
 
 /// الشاشة 8: نداءات الطوارئ.
 class EmergencyFeedScreen extends StatefulWidget {
@@ -45,12 +48,7 @@ class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
       if (!mounted) return;
       final title = m.notification?.title ?? 'نداء طوارئ جديد';
       final body = m.notification?.body ?? '';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: _coral,
-          content: Text(body.isEmpty ? title : '$title\n$body'),
-        ),
-      );
+      AppToast.info(context, title, description: body);
     });
   }
 
@@ -73,6 +71,9 @@ class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: const Color(0xFFF7F9FB),
+        bottomNavigationBar: const AppBottomNavigationBar(
+          selectedTab: AppBottomTab.emergencies,
+        ),
         appBar: AppBar(
           backgroundColor: const Color(0xFFF7F9FB),
           foregroundColor: _ink,
@@ -80,7 +81,17 @@ class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
           centerTitle: true,
           leading: IconButton(
             tooltip: 'رجوع',
-            onPressed: () => Navigator.maybePop(context),
+            onPressed: () {
+              final navigator = Navigator.of(context);
+              if (navigator.canPop()) {
+                navigator.pop();
+              } else {
+                navigator.pushNamedAndRemoveUntil(
+                  HomeScreen.routeName,
+                  (_) => false,
+                );
+              }
+            },
             icon: const Icon(Icons.chevron_right_rounded, size: 27),
           ),
           title: const Text(
@@ -242,7 +253,9 @@ class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
                 ),
               ),
               Text(
-                urgent ? 'عاجل • ${_statusLabel(r.status)}' : _statusLabel(r.status),
+                urgent
+                    ? 'عاجل • ${_statusLabel(r.status)}'
+                    : _statusLabel(r.status),
                 style: TextStyle(
                   color: urgent ? _coral : _muted,
                   fontSize: 12,

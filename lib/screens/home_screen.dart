@@ -1,8 +1,11 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../models/donor_model.dart';
+import '../core/widgets/app_toast.dart';
+import '../core/widgets/app_bottom_navigation_bar.dart';
+import '../models/user_model.dart';
 import '../services/donor_service.dart';
+import '../services/user_service.dart';
 import 'eligibility_screen.dart';
 
 /// Screen 4: Home. Main donor / patient options, urgent alert and network stats.
@@ -30,6 +33,7 @@ class _HomeScreenState extends State<HomeScreen>
   static const _muted = Color(0xFF64748B);
 
   final _donorService = DonorService();
+  final _userService = UserService();
   late final Future<int> _donorsCount = _donorService.countAvailableDonors();
 
   // أنيميشن الديزاين: النقطة النابضة على زرار الإشعارات، وحركة سرينة الاستغاثة.
@@ -51,11 +55,17 @@ class _HomeScreenState extends State<HomeScreen>
     _ping = CurvedAnimation(parent: _motion, curve: Curves.easeOut);
     _sirenBounce = TweenSequence<double>([
       TweenSequenceItem(
-        tween: Tween(begin: 0.0, end: -3.0).chain(CurveTween(curve: Curves.easeOut)),
+        tween: Tween(
+          begin: 0.0,
+          end: -3.0,
+        ).chain(CurveTween(curve: Curves.easeOut)),
         weight: 45,
       ),
       TweenSequenceItem(
-        tween: Tween(begin: -3.0, end: 0.0).chain(CurveTween(curve: Curves.easeIn)),
+        tween: Tween(
+          begin: -3.0,
+          end: 0.0,
+        ).chain(CurveTween(curve: Curves.easeIn)),
         weight: 45,
       ),
       TweenSequenceItem(tween: ConstantTween<double>(0), weight: 10),
@@ -85,14 +95,17 @@ class _HomeScreenState extends State<HomeScreen>
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: _offWhite,
+        bottomNavigationBar: const AppBottomNavigationBar(
+          selectedTab: AppBottomTab.home,
+        ),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
-              StreamBuilder<DonorModel?>(
+              StreamBuilder<UserModel?>(
                 stream: uid == null
                     ? const Stream.empty()
-                    : _donorService.watchDonor(uid),
+                    : _userService.watchUser(uid),
                 builder: (context, snap) => _header(snap.data),
               ),
               const SizedBox(height: 14),
@@ -117,8 +130,10 @@ class _HomeScreenState extends State<HomeScreen>
                 accentLight: _tealLight,
                 hovered: _hoveredCard == 0,
                 onHover: (value) => _setHover(0, value),
-                onTap: () =>
-                    Navigator.pushNamed(context, EligibilityScreen.routeName),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const EligibilityScreen()),
+                ),
               ),
               const SizedBox(height: 12),
               _optionCard(
@@ -148,24 +163,35 @@ class _HomeScreenState extends State<HomeScreen>
       Navigator.pushNamed(context, route);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('الشاشة دي لسه تحت التطوير')),
-      );
+      AppToast.info(context, 'الشاشة دي لسه تحت التطوير');
     }
   }
 
   String _initial(String text) => text.isEmpty ? '' : text.substring(0, 1);
 
   String _initials(String name) {
-    final parts =
-        name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
     if (parts.isEmpty) return '؟';
     if (parts.length == 1) return _initial(parts.first);
     return '${_initial(parts[0])} ${_initial(parts[1])}';
   }
 
-  Widget _header(DonorModel? donor) {
-    final name = (donor?.name.isNotEmpty ?? false) ? donor!.name : 'صديق حياة';
+  Widget _header(UserModel? profile) {
+    final firebaseUser = FirebaseAuth.instance.currentUser;
+    final profileName = profile?.name.trim();
+    final authName = firebaseUser?.displayName?.trim();
+    final emailName = firebaseUser?.email?.split('@').first.trim();
+    final name = profileName != null && profileName.isNotEmpty
+        ? profileName
+        : authName != null && authName.isNotEmpty
+        ? authName
+        : emailName != null && emailName.isNotEmpty
+        ? emailName
+        : 'مرحباً بك';
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -210,7 +236,10 @@ class _HomeScreenState extends State<HomeScreen>
                     children: [
                       const Text(
                         'أهلاً بك 👋',
-                        style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF94A3B8),
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -237,136 +266,132 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _bellButton() => Stack(
-        clipBehavior: Clip.none,
-        children: [
-          InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () => _soon('/notifications'),
-            onHover: (value) => setState(() => _bellHovered = value),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              padding: const EdgeInsets.all(9),
-              decoration: BoxDecoration(
-                color: _bellHovered
-                    ? const Color(0xFFE2E8F0)
-                    : const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(
-                Icons.notifications_none,
-                size: 20,
-                color: _navy,
-              ),
-            ),
-          ),
-          Positioned(
-            top: -1,
-            right: -1,
-            child: SizedBox(
-              width: 10,
-              height: 10,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  // الحلقة النابضة زي animate-ping في الديزاين.
-                  AnimatedBuilder(
-                    animation: _ping,
-                    builder: (_, _) => Opacity(
-                      opacity: (1 - _ping.value).clamp(0.0, 1.0) * 0.7,
-                      child: Transform.scale(
-                        scale: 1 + _ping.value * 1.4,
-                        child: Container(
-                          width: 10,
-                          height: 10,
-                          decoration: const BoxDecoration(
-                            color: _coral,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: _coral,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.5),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      );
-
-  Widget _alertTicker() => InkWell(
-        borderRadius: BorderRadius.circular(16),
+    clipBehavior: Clip.none,
+    children: [
+      InkWell(
+        borderRadius: BorderRadius.circular(12),
         onTap: () => _soon('/notifications'),
-        child: Ink(
-          padding: const EdgeInsets.all(12),
+        onHover: (value) => setState(() => _bellHovered = value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.all(9),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: const LinearGradient(colors: [_peach, _coral]),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x33E76F51),
-                blurRadius: 8,
-                offset: Offset(0, 3),
-              ),
-            ],
+            color: _bellHovered
+                ? const Color(0xFFE2E8F0)
+                : const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(12),
           ),
-          child: Row(
+          child: const Icon(Icons.notifications_none, size: 20, color: _navy),
+        ),
+      ),
+      Positioned(
+        top: -1,
+        right: -1,
+        child: SizedBox(
+          width: 10,
+          height: 10,
+          child: Stack(
+            clipBehavior: Clip.none,
             children: [
-              Container(
-                width: 32,
-                height: 32,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  shape: BoxShape.circle,
-                ),
-                child: AnimatedBuilder(
-                  animation: _sirenBounce,
-                  builder: (_, child) => Transform.translate(
-                    offset: Offset(0, _sirenBounce.value),
-                    child: child,
-                  ),
-                  child: const Icon(
-                    Icons.crisis_alert,
-                    size: 18,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'استغاثة عاجلة من مستشفى!',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFFFEF9C3),
+              // الحلقة النابضة زي animate-ping في الديزاين.
+              AnimatedBuilder(
+                animation: _ping,
+                builder: (_, _) => Opacity(
+                  opacity: (1 - _ping.value).clamp(0.0, 1.0) * 0.7,
+                  child: Transform.scale(
+                    scale: 1 + _ping.value * 1.4,
+                    child: Container(
+                      width: 10,
+                      height: 10,
+                      decoration: const BoxDecoration(
+                        color: _coral,
+                        shape: BoxShape.circle,
                       ),
                     ),
-                    SizedBox(height: 2),
-                    Text(
-                      'مطلوب فصيلة O- بحالة حادّة بمستشفى السلام',
-                      style: TextStyle(fontSize: 11, color: Colors.white),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-              const Icon(Icons.chevron_left, size: 18, color: Colors.white),
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: _coral,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 1.5),
+                ),
+              ),
             ],
           ),
         ),
-      );
+      ),
+    ],
+  );
+
+  Widget _alertTicker() => InkWell(
+    borderRadius: BorderRadius.circular(16),
+    onTap: () => _soon('/notifications'),
+    child: Ink(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: const LinearGradient(colors: [_peach, _coral]),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33E76F51),
+            blurRadius: 8,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.2),
+              shape: BoxShape.circle,
+            ),
+            child: AnimatedBuilder(
+              animation: _sirenBounce,
+              builder: (_, child) => Transform.translate(
+                offset: Offset(0, _sirenBounce.value),
+                child: child,
+              ),
+              child: const Icon(
+                Icons.crisis_alert,
+                size: 18,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'استغاثة عاجلة من مستشفى!',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFFFEF9C3),
+                  ),
+                ),
+                SizedBox(height: 2),
+                Text(
+                  'مطلوب فصيلة O- بحالة حادّة بمستشفى السلام',
+                  style: TextStyle(fontSize: 11, color: Colors.white),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_left, size: 18, color: Colors.white),
+        ],
+      ),
+    ),
+  );
 
   Widget _optionCard({
     required String badge,
@@ -378,164 +403,157 @@ class _HomeScreenState extends State<HomeScreen>
     required VoidCallback onTap,
     required bool hovered,
     required ValueChanged<bool> onHover,
-  }) =>
-      InkWell(
+  }) => InkWell(
+    borderRadius: BorderRadius.circular(16),
+    onTap: onTap,
+    onHover: onHover,
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        onHover: onHover,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: hovered ? accent : accent.withValues(alpha: 0.4),
-              width: 2,
-            ),
-            boxShadow: hovered
-                ? const [
-                    BoxShadow(
-                      color: Color(0x140F172A),
-                      blurRadius: 12,
-                      offset: Offset(0, 4),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: accentLight,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        badge,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: accent,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    AnimatedDefaultTextStyle(
-                      duration: const Duration(milliseconds: 150),
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: hovered ? accent : _navy,
-                      ),
-                      child: Text(title),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: _muted,
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Container(
-                width: 48,
-                height: 48,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: accentLight,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(icon, size: 24, color: accent),
-              ),
-            ],
-          ),
+        border: Border.all(
+          color: hovered ? accent : accent.withValues(alpha: 0.4),
+          width: 2,
         ),
-      );
+        boxShadow: hovered
+            ? const [
+                BoxShadow(
+                  color: Color(0x140F172A),
+                  blurRadius: 12,
+                  offset: Offset(0, 4),
+                ),
+              ]
+            : null,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: accentLight,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    badge,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: accent,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 150),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: hovered ? accent : _navy,
+                  ),
+                  child: Text(title),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: _muted,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Container(
+            width: 48,
+            height: 48,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: accentLight,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Icon(icon, size: 24, color: accent),
+          ),
+        ],
+      ),
+    ),
+  );
 
   Widget _statsCard() => Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: _navy,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          children: [
-            const Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'إحصائيات الشبكة اليوم',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                  ),
-                ),
-                Text(
-                  'مباشر',
-                  style: TextStyle(fontSize: 10, color: _teal),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: FutureBuilder<int>(
-                    future: _donorsCount,
-                    builder: (_, s) => _stat(
-                      s.hasData ? '${s.data}' : '-',
-                      'متبرع نشط',
-                      _teal,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(child: _stat('48', 'مستشفى شريكة', _peach)),
-                const SizedBox(width: 8),
-                Expanded(child: _stat('890', 'حالة مُنقذة', _coral)),
-              ],
-            ),
-          ],
-        ),
-      );
-
-  Widget _stat(String value, String label, Color color) => Container(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: _navy,
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Column(
+      children: [
+        const Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              value,
+              'إحصائيات الشبكة اليوم',
               style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w900,
-                color: color,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
               ),
             ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: const TextStyle(fontSize: 10, color: Color(0xFFCBD5E1)),
-            ),
+            Text('مباشر', style: TextStyle(fontSize: 10, color: _teal)),
           ],
         ),
-      );
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: FutureBuilder<int>(
+                future: _donorsCount,
+                builder: (_, s) =>
+                    _stat(s.hasData ? '${s.data}' : '-', 'متبرع نشط', _teal),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: _stat('48', 'مستشفى شريكة', _peach)),
+            const SizedBox(width: 8),
+            Expanded(child: _stat('890', 'حالة مُنقذة', _coral)),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  Widget _stat(String value, String label, Color color) => Container(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.1),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Column(
+      children: [
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w900,
+            color: color,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 10, color: Color(0xFFCBD5E1)),
+        ),
+      ],
+    ),
+  );
 }

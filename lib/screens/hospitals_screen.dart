@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import '../core/widgets/app_bottom_navigation_bar.dart';
+import '../core/widgets/app_toast.dart';
 import '../models/hospital_model.dart';
 import '../services/hospitals_data.dart';
 
 class HospitalsScreen extends StatefulWidget {
   const HospitalsScreen({super.key});
+
+  static const routeName = '/hospitals';
 
   @override
   State<HospitalsScreen> createState() => _HospitalsScreenState();
@@ -22,7 +26,7 @@ class _HospitalsScreenState extends State<HospitalsScreen> {
 
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
-  int _selectedNavIndex = 0;
+  final Set<String> _confirmedHospitalIds = {};
 
   @override
   void dispose() {
@@ -43,18 +47,8 @@ class _HospitalsScreenState extends State<HospitalsScreen> {
   }
 
   void _confirmDonation(HospitalModel hospital) {
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: _primaryTeal,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        content: Text(
-          'تم تأكيد التوجه للتبرع إلى ${hospital.name}',
-          textDirection: TextDirection.rtl,
-        ),
-      ),
-    );
+    setState(() => _confirmedHospitalIds.add(hospital.id));
+    AppToast.success(context, 'تم تأكيد التوجه للتبرع إلى ${hospital.name}');
   }
 
   @override
@@ -78,20 +72,6 @@ class _HospitalsScreenState extends State<HospitalsScreen> {
               fontWeight: FontWeight.w700,
             ),
           ),
-          actions: [
-            IconButton(
-              onPressed: () {
-                if (Navigator.of(context).canPop()) {
-                  Navigator.of(context).pop();
-                }
-              },
-              icon: const Icon(
-                Icons.chevron_right,
-                color: Color(0xFF4A5A59),
-                size: 26,
-              ),
-            ),
-          ],
         ),
         body: Column(
           children: [
@@ -162,6 +142,9 @@ class _HospitalsScreenState extends State<HospitalsScreen> {
                       itemBuilder: (context, index) {
                         return _HospitalCard(
                           hospital: hospitals[index],
+                          isConfirmed: _confirmedHospitalIds.contains(
+                            hospitals[index].id,
+                          ),
                           onConfirm: () => _confirmDonation(hospitals[index]),
                         );
                       },
@@ -169,40 +152,7 @@ class _HospitalsScreenState extends State<HospitalsScreen> {
             ),
           ],
         ),
-        bottomNavigationBar: Container(
-          decoration: const BoxDecoration(
-            color: _cardBg,
-            border: Border(top: BorderSide(color: _cardBorder)),
-          ),
-          child: BottomNavigationBar(
-            currentIndex: _selectedNavIndex,
-            onTap: (index) => setState(() => _selectedNavIndex = index),
-            backgroundColor: _cardBg,
-            elevation: 0,
-            type: BottomNavigationBarType.fixed,
-            selectedItemColor: _primaryTeal,
-            unselectedItemColor: const Color(0xFF889695),
-            selectedFontSize: 12,
-            unselectedFontSize: 12,
-            items: const [
-              BottomNavigationBarItem(
-                icon: Icon(Icons.person_outline),
-                activeIcon: Icon(Icons.person),
-                label: 'حساب',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.notifications_none_outlined),
-                activeIcon: Icon(Icons.notifications),
-                label: 'الطوارئ',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.home_outlined),
-                activeIcon: Icon(Icons.home),
-                label: 'الرئيسية',
-              ),
-            ],
-          ),
-        ),
+        bottomNavigationBar: const AppBottomNavigationBar(selectedTab: null),
       ),
     );
   }
@@ -210,10 +160,12 @@ class _HospitalsScreenState extends State<HospitalsScreen> {
 
 class _HospitalCard extends StatelessWidget {
   final HospitalModel hospital;
+  final bool isConfirmed;
   final VoidCallback onConfirm;
 
   const _HospitalCard({
     required this.hospital,
+    required this.isConfirmed,
     required this.onConfirm,
   });
 
@@ -277,7 +229,10 @@ class _HospitalCard extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: _HospitalsScreenState._badgeBg,
                   borderRadius: BorderRadius.circular(10),
@@ -332,21 +287,20 @@ class _HospitalCard extends StatelessWidget {
           SizedBox(
             height: 44,
             child: ElevatedButton(
-              onPressed: onConfirm,
+              onPressed: isConfirmed ? null : onConfirm,
               style: ElevatedButton.styleFrom(
                 backgroundColor: _HospitalsScreenState._primaryTeal,
+                disabledBackgroundColor: const Color(0xFFD9E1DF),
                 foregroundColor: Colors.white,
+                disabledForegroundColor: const Color(0xFF657371),
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Text(
-                'تأكيد التوجه للتبرع',
-                style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w700,
-                ),
+              child: Text(
+                isConfirmed ? 'تم تأكيد التوجه للتبرع' : 'تأكيد التوجه للتبرع',
+                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
               ),
             ),
           ),

@@ -1,8 +1,9 @@
-
 import 'package:flutter/material.dart';
+import '../core/widgets/app_toast.dart';
 import '../services/auth_service.dart';
+import '../services/session_preferences.dart';
 import 'home_screen.dart';
-
+import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   final String? initialEmail;
@@ -21,6 +22,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _obscurePassword = true;
   bool _isLoading = false;
+  bool _rememberMe = false;
 
   static const Color teal = Color(0xFF2A9D8F);
   static const Color coral = Color(0xFFE76F51);
@@ -30,6 +32,17 @@ class _LoginScreenState extends State<LoginScreen> {
   void initState() {
     super.initState();
     _emailController.text = widget.initialEmail ?? '';
+    _loadRememberMe();
+  }
+
+  Future<void> _loadRememberMe() async {
+    var value = false;
+    try {
+      value = await SessionPreferences.getRememberMe();
+    } catch (_) {
+      // Keep the preference disabled if local storage is unavailable.
+    }
+    if (mounted) setState(() => _rememberMe = value);
   }
 
   @override
@@ -49,13 +62,14 @@ class _LoginScreenState extends State<LoginScreen> {
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
+      await SessionPreferences.setRememberMe(_rememberMe);
 
       if (!mounted) return;
 
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (_) => const HomeScreen()),
-            (route) => false,
+        (route) => false,
       );
     } catch (e) {
       if (!mounted) return;
@@ -74,12 +88,7 @@ class _LoginScreenState extends State<LoginScreen> {
         message = 'تأكدي من اتصال الإنترنت';
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message, textDirection: TextDirection.rtl),
-          backgroundColor: coral,
-        ),
-      );
+      AppToast.error(context, message);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -89,14 +98,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final email = _emailController.text.trim();
 
     if (email.isEmpty || !email.contains('@')) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'اكتبي بريدك الإلكتروني أولاً',
-            textDirection: TextDirection.rtl,
-          ),
-        ),
-      );
+      AppToast.warning(context, 'اكتبي بريدك الإلكتروني أولاً');
       return;
     }
 
@@ -104,26 +106,13 @@ class _LoginScreenState extends State<LoginScreen> {
       await _authService.resetPassword(email);
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك',
-            textDirection: TextDirection.rtl,
-          ),
-          backgroundColor: teal,
-        ),
+      AppToast.success(
+        context,
+        'تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك',
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'تعذر إرسال رابط الاستعادة، تأكدي من البريد',
-            textDirection: TextDirection.rtl,
-          ),
-          backgroundColor: coral,
-        ),
-      );
+      AppToast.error(context, 'تعذر إرسال رابط الاستعادة، تأكدي من البريد');
     }
   }
 
@@ -136,10 +125,7 @@ class _LoginScreenState extends State<LoginScreen> {
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 24,
-                vertical: 28,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
               child: Form(
                 key: _formKey,
                 child: Column(
@@ -208,30 +194,51 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
-                      decoration: _inputDecoration(
-                        hint: 'أدخل كلمة المرور',
-                        icon: Icons.lock_outline_rounded,
-                      ).copyWith(
-                        suffixIcon: IconButton(
-                          onPressed: () {
-                            setState(() {
-                              _obscurePassword = !_obscurePassword;
-                            });
-                          },
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_off_outlined
-                                : Icons.visibility_outlined,
-                            color: Colors.grey,
+                      decoration:
+                          _inputDecoration(
+                            hint: 'أدخل كلمة المرور',
+                            icon: Icons.lock_outline_rounded,
+                          ).copyWith(
+                            suffixIcon: IconButton(
+                              onPressed: () {
+                                setState(() {
+                                  _obscurePassword = !_obscurePassword;
+                                });
+                              },
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_off_outlined
+                                    : Icons.visibility_outlined,
+                                color: Colors.grey,
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
                           return 'من فضلك أدخل كلمة المرور';
                         }
                         return null;
                       },
+                    ),
+
+                    CheckboxListTile(
+                      value: _rememberMe,
+                      onChanged: _isLoading
+                          ? null
+                          : (value) {
+                              setState(() => _rememberMe = value ?? false);
+                            },
+                      activeColor: teal,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        'تذكرني على هذا الجهاز',
+                        style: TextStyle(fontSize: 13),
+                      ),
+                      subtitle: const Text(
+                        'لن تحتاج لتسجيل الدخول مرة أخرى',
+                        style: TextStyle(fontSize: 11),
+                      ),
                     ),
 
                     Align(
@@ -263,20 +270,20 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         child: _isLoading
                             ? const SizedBox(
-                          width: 23,
-                          height: 23,
-                          child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2.5,
-                          ),
-                        )
+                                width: 23,
+                                height: 23,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2.5,
+                                ),
+                              )
                             : const Text(
-                          'تسجيل الدخول',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                                'تسجيل الدخول',
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                       ),
                     ),
                     const SizedBox(height: 24),
@@ -289,7 +296,14 @@ class _LoginScreenState extends State<LoginScreen> {
                           style: TextStyle(color: Colors.black54),
                         ),
                         TextButton(
-                          onPressed: () => Navigator.pop(context),
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const RegisterScreen(),
+                              ),
+                            );
+                          },
                           child: const Text(
                             'إنشاء حساب',
                             style: TextStyle(
@@ -304,10 +318,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const Text(
                       'حياة — كل قطرة تمنح أملاً جديداً',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.black38,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: Colors.black38, fontSize: 12),
                     ),
                   ],
                 ),
@@ -336,17 +347,11 @@ class _LoginScreenState extends State<LoginScreen> {
   }) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(
-        color: Colors.black38,
-        fontSize: 13,
-      ),
+      hintStyle: const TextStyle(color: Colors.black38, fontSize: 13),
       prefixIcon: Icon(icon, color: teal),
       filled: true,
       fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 17,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: Color(0xFFE2EBE8)),

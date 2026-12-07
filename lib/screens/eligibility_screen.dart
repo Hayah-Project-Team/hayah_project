@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../core/widgets/app_bottom_navigation_bar.dart';
+import 'hospitals_screen.dart';
+
 class EligibilityScreen extends StatefulWidget {
   const EligibilityScreen({super.key});
 
@@ -29,6 +32,9 @@ class _EligibilityScreenState extends State<EligibilityScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: const Color(0xFFF7F9FB),
+        bottomNavigationBar: const AppBottomNavigationBar(
+          selectedTab: AppBottomTab.home,
+        ),
         appBar: AppBar(
           backgroundColor: const Color(0xFFF7F9FB),
           foregroundColor: _ink,
@@ -189,7 +195,10 @@ class _EligibilityScreenState extends State<EligibilityScreen> {
           SizedBox(
             height: 46,
             child: FilledButton(
-              onPressed: _showHospitalsNotice,
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const HospitalsScreen()),
+              ),
               style: FilledButton.styleFrom(
                 backgroundColor: _teal,
                 foregroundColor: Colors.white,
@@ -306,18 +315,5 @@ class _EligibilityScreenState extends State<EligibilityScreen> {
         ],
       ),
     );
-  }
-
-  void _showHospitalsNotice() {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text(
-            'سيتم عرض المستشفيات عند ربط شاشة المستشفيات ومواعيد بنك الدم.',
-          ),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
   }
 }

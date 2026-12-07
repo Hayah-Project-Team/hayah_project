@@ -1,20 +1,20 @@
-
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../core/widgets/app_toast.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
 import '../services/user_service.dart';
 import 'login_screen.dart';
 
-class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key});
+class RegisterScreen extends StatefulWidget {
+  const RegisterScreen({super.key});
 
   @override
-  State<AuthScreen> createState() => _AuthScreenState();
+  State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
-class _AuthScreenState extends State<AuthScreen> {
+class _RegisterScreenState extends State<RegisterScreen> {
   static const teal = Color(0xFF2A9D8F);
   static const coral = Color(0xFFE76F51);
   static const ink = Color(0xFF153943);
@@ -43,9 +43,7 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   void _message(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    AppToast.error(context, message);
   }
 
   String _errorMessage(String code) {
@@ -77,10 +75,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
     try {
       if (_isLogin) {
-        await _auth.login(
-          email: _email.text,
-          password: _password.text,
-        );
+        await _auth.login(email: _email.text, password: _password.text);
       } else {
         final credential = await _auth.signUp(
           email: _email.text,
@@ -103,15 +98,14 @@ class _AuthScreenState extends State<AuthScreen> {
         );
 
         await _users.saveUser(newUser);
+        AppToast.success(context, 'تم إنشاء الحساب وحفظ بياناتك');
       }
 
       if (!mounted) return;
 
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(
-          builder: (_) => LoginScreen(),
-        ),
+        MaterialPageRoute(builder: (_) => LoginScreen()),
       );
     } on FirebaseAuthException catch (e) {
       if (mounted) _message(_errorMessage(e.code));
@@ -131,8 +125,7 @@ class _AuthScreenState extends State<AuthScreen> {
   Future<void> _resetPassword() async {
     final email = _email.text.trim();
 
-    if (email.isEmpty ||
-        !RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(email)) {
+    if (email.isEmpty || !RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(email)) {
       _message('اكتبي بريدك الإلكتروني أولاً');
       return;
     }
@@ -140,7 +133,7 @@ class _AuthScreenState extends State<AuthScreen> {
     try {
       await _auth.resetPassword(email);
       if (mounted) {
-        _message('تم إرسال رابط استعادة كلمة المرور');
+        AppToast.success(context, 'تم إرسال رابط استعادة كلمة المرور');
       }
     } on FirebaseAuthException catch (e) {
       if (mounted) _message(_errorMessage(e.code));
@@ -160,10 +153,7 @@ class _AuthScreenState extends State<AuthScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            color: ink,
-            fontWeight: FontWeight.bold,
-          ),
+          style: const TextStyle(color: ink, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         TextFormField(
@@ -176,35 +166,26 @@ class _AuthScreenState extends State<AuthScreen> {
             hintText: label,
             filled: true,
             fillColor: Colors.white,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(
-                color: Color(0xFFE0ECE9),
-              ),
+              borderSide: const BorderSide(color: Color(0xFFE0ECE9)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(
-                color: teal,
-                width: 1.5,
-              ),
+              borderSide: const BorderSide(color: teal, width: 1.5),
             ),
             suffixIcon: password
                 ? IconButton(
-              onPressed: () {
-                setState(() {
-                  _hidePassword = !_hidePassword;
-                });
-              },
-              icon: Icon(
-                _hidePassword
-                    ? Icons.visibility_off
-                    : Icons.visibility,
-              ),
-            )
+                    onPressed: () {
+                      setState(() {
+                        _hidePassword = !_hidePassword;
+                      });
+                    },
+                    icon: Icon(
+                      _hidePassword ? Icons.visibility_off : Icons.visibility,
+                    ),
+                  )
                 : null,
           ),
         ),
@@ -282,8 +263,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           label: 'الاسم بالكامل',
                           icon: Icons.person_outline,
                           controller: _name,
-                          validator: (v) =>
-                          v == null || v.trim().isEmpty
+                          validator: (v) => v == null || v.trim().isEmpty
                               ? 'اكتبي اسمك'
                               : null,
                         ),
@@ -294,8 +274,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           icon: Icons.phone_outlined,
                           controller: _phone,
                           keyboard: TextInputType.phone,
-                          validator: (v) =>
-                          v == null || v.trim().length < 10
+                          validator: (v) => v == null || v.trim().length < 10
                               ? 'رقم الهاتف غير صحيح'
                               : null,
                         ),
@@ -308,9 +287,10 @@ class _AuthScreenState extends State<AuthScreen> {
                         controller: _email,
                         keyboard: TextInputType.emailAddress,
                         validator: (v) =>
-                        v == null ||
-                            !RegExp(r'^[^@]+@[^@]+\.[^@]+')
-                                .hasMatch(v.trim())
+                            v == null ||
+                                !RegExp(
+                                  r'^[^@]+@[^@]+\.[^@]+',
+                                ).hasMatch(v.trim())
                             ? 'البريد الإلكتروني غير صحيح'
                             : null,
                       ),
@@ -322,8 +302,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         icon: Icons.lock_outline,
                         controller: _password,
                         password: true,
-                        validator: (v) =>
-                        v == null || v.length < 6
+                        validator: (v) => v == null || v.length < 6
                             ? 'كلمة المرور يجب ألا تقل عن 6 أحرف'
                             : null,
                       ),
@@ -351,10 +330,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           child: const Text(
                             'لا تحتاج لاختيار نوع الحساب الآن. يمكنك تحديده لاحقاً.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: ink,
-                              fontSize: 12,
-                            ),
+                            style: TextStyle(color: ink, fontSize: 12),
                           ),
                         ),
                       ],
@@ -373,17 +349,17 @@ class _AuthScreenState extends State<AuthScreen> {
                           ),
                           child: _loading
                               ? const CircularProgressIndicator(
-                            color: Colors.white,
-                          )
+                                  color: Colors.white,
+                                )
                               : Text(
-                            _isLogin
-                                ? 'تسجيل الدخول'
-                                : 'إنشاء الحساب والمتابعة',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15,
-                            ),
-                          ),
+                                  _isLogin
+                                      ? 'تسجيل الدخول'
+                                      : 'إنشاء الحساب والمتابعة',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 15,
+                                  ),
+                                ),
                         ),
                       ),
 
@@ -393,23 +369,19 @@ class _AuthScreenState extends State<AuthScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            _isLogin
-                                ? 'ليس لديك حساب؟'
-                                : 'لديك حساب بالفعل؟',
+                            _isLogin ? 'ليس لديك حساب؟' : 'لديك حساب بالفعل؟',
                           ),
                           TextButton(
                             onPressed: _loading
                                 ? null
                                 : () {
-                              setState(() {
-                                _isLogin = !_isLogin;
-                              });
-                              _formKey.currentState?.reset();
-                            },
+                                    setState(() {
+                                      _isLogin = !_isLogin;
+                                    });
+                                    _formKey.currentState?.reset();
+                                  },
                             child: Text(
-                              _isLogin
-                                  ? 'إنشاء حساب'
-                                  : 'تسجيل الدخول',
+                              _isLogin ? 'إنشاء حساب' : 'تسجيل الدخول',
                               style: const TextStyle(
                                 color: coral,
                                 fontWeight: FontWeight.bold,
