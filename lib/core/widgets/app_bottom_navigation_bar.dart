@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../strings/app_strings.dart';
+import '../theme/app_colors.dart';
 import 'app_toast.dart';
 
 enum AppBottomTab { home, emergencies, account }
@@ -9,10 +11,6 @@ class AppBottomNavigationBar extends StatelessWidget {
 
   final AppBottomTab? selectedTab;
 
-  static const _teal = Color(0xFF2A9D8F);
-  static const _muted = Color(0xFF889695);
-  static const _border = Color(0xFFE7ECEB);
-
   void _openTab(BuildContext context, AppBottomTab tab) {
     final route = switch (tab) {
       AppBottomTab.home => '/home',
@@ -21,7 +19,7 @@ class AppBottomNavigationBar extends StatelessWidget {
     };
 
     if (route == null) {
-      AppToast.info(context, 'صفحة الحساب لسه تحت التطوير');
+      AppToast.info(context, AppStrings.t('صفحة الحساب لسه تحت التطوير'));
       return;
     }
 
@@ -33,44 +31,41 @@ class AppBottomNavigationBar extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: _border)),
+        decoration: BoxDecoration(
+          color: AppColors.panel,
+          border: Border(top: BorderSide(color: AppColors.line)),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        child: Directionality(
-          textDirection: TextDirection.rtl,
-          child: Row(
-            children: [
-              Expanded(
-                child: _item(
-                  context,
-                  tab: AppBottomTab.home,
-                  label: 'الرئيسية',
-                  icon: Icons.home_outlined,
-                  activeIcon: Icons.home,
-                ),
+        child: Row(
+          children: [
+            Expanded(
+              child: _item(
+                context,
+                tab: AppBottomTab.home,
+                label: 'الرئيسية',
+                icon: Icons.home_outlined,
+                activeIcon: Icons.home,
               ),
-              Expanded(
-                child: _item(
-                  context,
-                  tab: AppBottomTab.emergencies,
-                  label: 'الطوارئ',
-                  icon: Icons.notifications_none_outlined,
-                  activeIcon: Icons.notifications,
-                ),
+            ),
+            Expanded(
+              child: _item(
+                context,
+                tab: AppBottomTab.emergencies,
+                label: 'الطوارئ',
+                icon: Icons.notifications_none_outlined,
+                activeIcon: Icons.notifications,
               ),
-              Expanded(
-                child: _item(
-                  context,
-                  tab: AppBottomTab.account,
-                  label: 'حساب',
-                  icon: Icons.person_outline,
-                  activeIcon: Icons.person,
-                ),
+            ),
+            Expanded(
+              child: _item(
+                context,
+                tab: AppBottomTab.account,
+                label: 'حساب',
+                icon: Icons.person_outline,
+                activeIcon: Icons.person,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -84,7 +79,7 @@ class AppBottomNavigationBar extends StatelessWidget {
     required IconData activeIcon,
   }) {
     final isSelected = selectedTab == tab;
-    final color = isSelected ? _teal : _muted;
+    final color = isSelected ? AppColors.teal : AppColors.inkMute;
 
     return InkWell(
       onTap: () => _openTab(context, tab),
@@ -97,7 +92,7 @@ class AppBottomNavigationBar extends StatelessWidget {
             Icon(isSelected ? activeIcon : icon, color: color, size: 20),
             const SizedBox(height: 3),
             Text(
-              label,
+              AppStrings.t(label),
               style: TextStyle(
                 color: color,
                 fontSize: 10,

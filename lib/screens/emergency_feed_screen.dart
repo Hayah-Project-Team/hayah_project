@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/widgets/app_bottom_navigation_bar.dart';
+import '../core/strings/app_strings.dart';
+import '../core/theme/app_colors.dart';
 import '../core/widgets/app_toast.dart';
+import '../core/widgets/app_top_bar.dart';
 import '../models/emergency_request_model.dart';
 import '../services/emergency_feed_service.dart';
 import '../services/notification_service.dart';
@@ -20,12 +23,6 @@ class EmergencyFeedScreen extends StatefulWidget {
 }
 
 class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
-  static const _teal = Color(0xFF119B8D);
-  static const _darkTeal = Color(0xFF087F72);
-  static const _coral = Color(0xFFE76F51);
-  static const _ink = Color(0xFF153943);
-  static const _muted = Color(0xFF71818A);
-  static const _line = Color(0xFFDDE8EE);
   static const _bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
   final _service = EmergencyFeedService();
@@ -46,7 +43,7 @@ class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
     await n.subscribeToEmergencies();
     _notifSub = n.onForegroundMessage.listen((m) {
       if (!mounted) return;
-      final title = m.notification?.title ?? 'نداء طوارئ جديد';
+      final title = m.notification?.title ?? AppStrings.t('نداء طوارئ جديد');
       final body = m.notification?.body ?? '';
       AppToast.info(context, title, description: body);
     });
@@ -67,38 +64,12 @@ class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: const Color(0xFFF7F9FB),
+    return Scaffold(
+        backgroundColor: AppColors.page,
         bottomNavigationBar: const AppBottomNavigationBar(
           selectedTab: AppBottomTab.emergencies,
         ),
-        appBar: AppBar(
-          backgroundColor: const Color(0xFFF7F9FB),
-          foregroundColor: _ink,
-          elevation: 0,
-          centerTitle: true,
-          leading: IconButton(
-            tooltip: 'رجوع',
-            onPressed: () {
-              final navigator = Navigator.of(context);
-              if (navigator.canPop()) {
-                navigator.pop();
-              } else {
-                navigator.pushNamedAndRemoveUntil(
-                  HomeScreen.routeName,
-                  (_) => false,
-                );
-              }
-            },
-            icon: const Icon(Icons.chevron_right_rounded, size: 27),
-          ),
-          title: const Text(
-            'نداءات الطوارئ',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-          ),
-        ),
+        appBar: AppTopBar(title: AppStrings.t('نداءات الطوارئ'), showBack: true),
         body: Column(
           children: [
             _buildFilters(),
@@ -109,7 +80,7 @@ class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
                   if (snap.hasError) {
                     return _message(
                       Icons.lock_outline,
-                      'تعذر تحميل النداءات. تأكدي من صلاحيات القراءة والاتصال.',
+                      AppStrings.t('تعذر تحميل النداءات. تأكدي من صلاحيات القراءة والاتصال.'),
                     );
                   }
                   if (!snap.hasData) {
@@ -119,7 +90,7 @@ class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
                   if (items.isEmpty) {
                     return _message(
                       Icons.favorite_border,
-                      'لا توجد نداءات طوارئ حاليًا.',
+                      AppStrings.t('لا توجد نداءات طوارئ حاليًا.'),
                     );
                   }
                   return ListView.separated(
@@ -133,7 +104,6 @@ class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
             ),
           ],
         ),
-      ),
     );
   }
 
@@ -144,7 +114,7 @@ class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         children: [
-          _chip('الكل', _filter == null, () => _setFilter(null)),
+          _chip(AppStrings.t('الكل'), _filter == null, () => _setFilter(null)),
           for (final b in _bloodTypes)
             _chip(b, _filter == b, () => _setFilter(b)),
         ],
@@ -156,11 +126,11 @@ class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: 8),
       child: ChoiceChip(
-        label: Text(label),
+        label: Tr(label),
         selected: selected,
-        selectedColor: _teal,
+        selectedColor: AppColors.teal,
         labelStyle: TextStyle(
-          color: selected ? Colors.white : _ink,
+          color: selected ? Colors.white : AppColors.ink,
           fontWeight: FontWeight.w700,
         ),
         onSelected: (_) => onTap(),
@@ -175,12 +145,12 @@ class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 40, color: _muted),
+            Icon(icon, size: 40, color: AppColors.inkMute),
             const SizedBox(height: 10),
-            Text(
+            Tr(
               text,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: _muted, fontSize: 13, height: 1.5),
+              style: TextStyle(color: AppColors.inkMute, fontSize: 13, height: 1.5),
             ),
           ],
         ),
@@ -191,13 +161,13 @@ class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
   String _statusLabel(EmergencyStatus s) {
     switch (s) {
       case EmergencyStatus.open:
-        return 'مفتوح';
+        return AppStrings.t('مفتوح');
       case EmergencyStatus.inProgress:
-        return 'جاري التنفيذ';
+        return AppStrings.t('جاري التنفيذ');
       case EmergencyStatus.fulfilled:
-        return 'تم';
+        return AppStrings.t('تم');
       case EmergencyStatus.cancelled:
-        return 'ملغي';
+        return AppStrings.t('ملغي');
     }
   }
 
@@ -206,9 +176,9 @@ class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(19),
-        border: Border.all(color: urgent ? _coral : _line),
+        border: Border.all(color: urgent ? AppColors.coral : AppColors.line),
         boxShadow: const [
           BoxShadow(
             color: Color(0x0A153943),
@@ -228,14 +198,14 @@ class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEAF7F5),
+                  color: AppColors.tealSoft,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Text(
+                child: Tr(
                   r.bloodType,
                   textDirection: TextDirection.ltr,
-                  style: const TextStyle(
-                    color: _darkTeal,
+                  style: TextStyle(
+                    color: AppColors.tealDeep,
                     fontSize: 16,
                     fontWeight: FontWeight.w900,
                   ),
@@ -243,21 +213,21 @@ class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  '${r.units} وحدة مطلوبة',
-                  style: const TextStyle(
-                    color: _ink,
+                child: Tr(
+                  '${r.units} ${AppStrings.t('وحدة مطلوبة')}',
+                  style: TextStyle(
+                    color: AppColors.ink,
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
-              Text(
+              Tr(
                 urgent
-                    ? 'عاجل • ${_statusLabel(r.status)}'
+                    ? '${AppStrings.t('عاجل')} • ${_statusLabel(r.status)}'
                     : _statusLabel(r.status),
                 style: TextStyle(
-                  color: urgent ? _coral : _muted,
+                  color: urgent ? AppColors.coral : AppColors.inkMute,
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
                 ),
@@ -283,12 +253,12 @@ class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: _muted),
+          Icon(icon, size: 16, color: AppColors.inkMute),
           const SizedBox(width: 6),
           Expanded(
-            child: Text(
+            child: Tr(
               text,
-              style: const TextStyle(color: _ink, fontSize: 12.5, height: 1.4),
+              style: TextStyle(color: AppColors.ink, fontSize: 12.5, height: 1.4),
             ),
           ),
         ],

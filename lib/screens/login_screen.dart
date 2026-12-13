@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import '../core/strings/app_strings.dart';
+import '../core/theme/app_colors.dart';
 import '../core/widgets/app_toast.dart';
+import '../core/widgets/app_top_bar.dart';
 import '../services/auth_service.dart';
 import '../services/session_preferences.dart';
 import 'home_screen.dart';
@@ -9,6 +12,8 @@ class LoginScreen extends StatefulWidget {
   final String? initialEmail;
 
   const LoginScreen({super.key, this.initialEmail});
+
+  static const routeName = '/login';
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -24,9 +29,6 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
   bool _rememberMe = false;
 
-  static const Color teal = Color(0xFF2A9D8F);
-  static const Color coral = Color(0xFFE76F51);
-  static const Color peach = Color(0xFFF4A261);
 
   @override
   void initState() {
@@ -74,18 +76,18 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       if (!mounted) return;
 
-      String message = 'حدث خطأ، حاولي مرة أخرى';
+      String message = AppStrings.t('حدث خطأ، حاولي مرة أخرى');
 
       final error = e.toString();
 
       if (error.contains('user-not-found') ||
           error.contains('invalid-credential') ||
           error.contains('wrong-password')) {
-        message = 'الإيميل أو كلمة المرور غير صحيحة';
+        message = AppStrings.t('الإيميل أو كلمة المرور غير صحيحة');
       } else if (error.contains('invalid-email')) {
-        message = 'البريد الإلكتروني غير صحيح';
+        message = AppStrings.t('البريد الإلكتروني غير صحيح');
       } else if (error.contains('network-request-failed')) {
-        message = 'تأكدي من اتصال الإنترنت';
+        message = AppStrings.t('تأكدي من اتصال الإنترنت');
       }
 
       AppToast.error(context, message);
@@ -98,7 +100,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final email = _emailController.text.trim();
 
     if (email.isEmpty || !email.contains('@')) {
-      AppToast.warning(context, 'اكتبي بريدك الإلكتروني أولاً');
+      AppToast.warning(context, AppStrings.t('اكتبي بريدك الإلكتروني أولاً'));
       return;
     }
 
@@ -108,20 +110,19 @@ class _LoginScreenState extends State<LoginScreen> {
 
       AppToast.success(
         context,
-        'تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك',
+        AppStrings.t('تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك'),
       );
     } catch (e) {
       if (!mounted) return;
-      AppToast.error(context, 'تعذر إرسال رابط الاستعادة، تأكدي من البريد');
+      AppToast.error(context, AppStrings.t('تعذر إرسال رابط الاستعادة، تأكدي من البريد'));
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: const Color(0xFFF7FAF9),
+    return Scaffold(
+        backgroundColor: AppColors.page,
+        appBar: const AppTopBar(),
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -136,67 +137,67 @@ class _LoginScreenState extends State<LoginScreen> {
                         width: 82,
                         height: 82,
                         decoration: BoxDecoration(
-                          color: teal.withOpacity(0.12),
+                          color: AppColors.teal.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(26),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.volunteer_activism_rounded,
-                          color: teal,
+                          color: AppColors.teal,
                           size: 43,
                         ),
                       ),
                     ),
                     const SizedBox(height: 20),
-                    const Text(
+                    Tr(
                       'أهلاً بعودتك 👋',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 27,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF253B3A),
+                        color: AppColors.ink,
                       ),
                     ),
                     const SizedBox(height: 9),
-                    const Text(
+                    Tr(
                       'سجّل دخولك إلى حياة، وكن سبباً في إنقاذ حياة',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,
-                        color: Colors.black54,
+                        color: AppColors.inkSoft,
                         height: 1.6,
                       ),
                     ),
                     const SizedBox(height: 32),
 
-                    _buildLabel('البريد الإلكتروني'),
+                    _buildLabel(AppStrings.t('البريد الإلكتروني')),
                     const SizedBox(height: 9),
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       decoration: _inputDecoration(
-                        hint: 'أدخل بريدك الإلكتروني',
+                        hint: AppStrings.t('أدخل بريدك الإلكتروني'),
                         icon: Icons.email_outlined,
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'من فضلك أدخل البريد الإلكتروني';
+                          return AppStrings.t('من فضلك أدخل البريد الإلكتروني');
                         }
                         if (!value.contains('@')) {
-                          return 'البريد الإلكتروني غير صحيح';
+                          return AppStrings.t('البريد الإلكتروني غير صحيح');
                         }
                         return null;
                       },
                     ),
                     const SizedBox(height: 20),
 
-                    _buildLabel('كلمة المرور'),
+                    _buildLabel(AppStrings.t('كلمة المرور')),
                     const SizedBox(height: 9),
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       decoration:
                           _inputDecoration(
-                            hint: 'أدخل كلمة المرور',
+                            hint: AppStrings.t('أدخل كلمة المرور'),
                             icon: Icons.lock_outline_rounded,
                           ).copyWith(
                             suffixIcon: IconButton(
@@ -209,13 +210,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                 _obscurePassword
                                     ? Icons.visibility_off_outlined
                                     : Icons.visibility_outlined,
-                                color: Colors.grey,
+                                color: AppColors.inkMute,
                               ),
                             ),
                           ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return 'من فضلك أدخل كلمة المرور';
+                          return AppStrings.t('من فضلك أدخل كلمة المرور');
                         }
                         return null;
                       },
@@ -228,14 +229,14 @@ class _LoginScreenState extends State<LoginScreen> {
                           : (value) {
                               setState(() => _rememberMe = value ?? false);
                             },
-                      activeColor: teal,
+                      activeColor: AppColors.teal,
                       controlAffinity: ListTileControlAffinity.leading,
                       contentPadding: EdgeInsets.zero,
-                      title: const Text(
+                      title: Tr(
                         'تذكرني على هذا الجهاز',
                         style: TextStyle(fontSize: 13),
                       ),
-                      subtitle: const Text(
+                      subtitle: Tr(
                         'لن تحتاج لتسجيل الدخول مرة أخرى',
                         style: TextStyle(fontSize: 11),
                       ),
@@ -245,10 +246,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       alignment: Alignment.centerLeft,
                       child: TextButton(
                         onPressed: _forgotPassword,
-                        child: const Text(
+                        child: Tr(
                           'نسيت كلمة المرور؟',
                           style: TextStyle(
-                            color: coral,
+                            color: AppColors.coral,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -261,7 +262,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: ElevatedButton(
                         onPressed: _isLoading ? null : _login,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: teal,
+                          backgroundColor: AppColors.teal,
                           foregroundColor: Colors.white,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
@@ -277,7 +278,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   strokeWidth: 2.5,
                                 ),
                               )
-                            : const Text(
+                            : Tr(
                                 'تسجيل الدخول',
                                 style: TextStyle(
                                   fontSize: 17,
@@ -291,9 +292,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text(
+                        Tr(
                           'ليس لديك حساب؟ ',
-                          style: TextStyle(color: Colors.black54),
+                          style: TextStyle(color: AppColors.inkSoft),
                         ),
                         TextButton(
                           onPressed: () {
@@ -304,10 +305,10 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             );
                           },
-                          child: const Text(
+                          child: Tr(
                             'إنشاء حساب',
                             style: TextStyle(
-                              color: teal,
+                              color: AppColors.teal,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -315,10 +316,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       ],
                     ),
                     const SizedBox(height: 10),
-                    const Text(
+                    Tr(
                       'حياة — كل قطرة تمنح أملاً جديداً',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.black38, fontSize: 12),
+                      style: TextStyle(color: AppColors.inkMute, fontSize: 12),
                     ),
                   ],
                 ),
@@ -326,17 +327,16 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
-      ),
     );
   }
 
   Widget _buildLabel(String text) {
-    return Text(
+    return Tr(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 14,
         fontWeight: FontWeight.w600,
-        color: Color(0xFF344B49),
+        color: AppColors.inkSoft,
       ),
     );
   }
@@ -347,26 +347,26 @@ class _LoginScreenState extends State<LoginScreen> {
   }) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(color: Colors.black38, fontSize: 13),
-      prefixIcon: Icon(icon, color: teal),
+      hintStyle: TextStyle(color: AppColors.inkMute, fontSize: 13),
+      prefixIcon: Icon(icon, color: AppColors.teal),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: AppColors.card,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFE2EBE8)),
+        borderSide: BorderSide(color: AppColors.line),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFE2EBE8)),
+        borderSide: BorderSide(color: AppColors.line),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: teal, width: 1.5),
+        borderSide: BorderSide(color: AppColors.teal, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: coral),
+        borderSide: BorderSide(color: AppColors.coral),
       ),
     );
   }

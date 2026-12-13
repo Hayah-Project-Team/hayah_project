@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../core/strings/app_strings.dart';
+import '../core/theme/app_colors.dart';
 import '../core/widgets/app_bottom_navigation_bar.dart';
+import '../core/widgets/app_top_bar.dart';
 import 'hospitals_screen.dart';
 
 class EligibilityScreen extends StatefulWidget {
@@ -13,11 +16,6 @@ class EligibilityScreen extends StatefulWidget {
 }
 
 class _EligibilityScreenState extends State<EligibilityScreen> {
-  static const _teal = Color(0xFF119B8D);
-  static const _darkTeal = Color(0xFF087F72);
-  static const _ink = Color(0xFF153943);
-  static const _muted = Color(0xFF71818A);
-  static const _line = Color(0xFFDDE8EE);
 
   String? _lastDonation = 'first';
   bool? _hasCondition = false;
@@ -28,28 +26,12 @@ class _EligibilityScreenState extends State<EligibilityScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: const Color(0xFFF7F9FB),
+    return Scaffold(
+        backgroundColor: AppColors.page,
         bottomNavigationBar: const AppBottomNavigationBar(
           selectedTab: AppBottomTab.home,
         ),
-        appBar: AppBar(
-          backgroundColor: const Color(0xFFF7F9FB),
-          foregroundColor: _ink,
-          elevation: 0,
-          centerTitle: true,
-          leading: IconButton(
-            tooltip: 'رجوع',
-            onPressed: () => Navigator.maybePop(context),
-            icon: const Icon(Icons.chevron_right_rounded, size: 27),
-          ),
-          title: const Text(
-            'التقييم الطبي المبدئي',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-          ),
-        ),
+        appBar: const AppTopBar(title: 'التقييم الطبي المبدئي', showBack: true),
         body: SafeArea(
           top: false,
           child: ListView(
@@ -61,7 +43,6 @@ class _EligibilityScreenState extends State<EligibilityScreen> {
             ],
           ),
         ),
-      ),
     );
   }
 
@@ -69,25 +50,25 @@ class _EligibilityScreenState extends State<EligibilityScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
       decoration: BoxDecoration(
-        color: const Color(0xFFEAF7F5),
+        color: AppColors.tealSoft,
         borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: const Color(0xFFA7DDD5)),
+        border: Border.all(color: AppColors.teal.withValues(alpha: 0.35)),
       ),
-      child: const Column(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          Tr(
             'استبيان الأهلية السريع',
             style: TextStyle(
-              color: _darkTeal,
+              color: AppColors.tealDeep,
               fontSize: 14,
               fontWeight: FontWeight.w800,
             ),
           ),
           SizedBox(height: 3),
-          Text(
+          Tr(
             'أسئلة بسيطة للتأكد من استعدادك للتبرع قبل التوجه للمستشفى.',
-            style: TextStyle(color: _muted, fontSize: 12, height: 1.45),
+            style: TextStyle(color: AppColors.inkMute, fontSize: 12, height: 1.45),
           ),
         ],
       ),
@@ -98,9 +79,9 @@ class _EligibilityScreenState extends State<EligibilityScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(15, 16, 15, 15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(19),
-        border: Border.all(color: _line),
+        border: Border.all(color: AppColors.line),
         boxShadow: const [
           BoxShadow(
             color: Color(0x0A153943),
@@ -112,10 +93,10 @@ class _EligibilityScreenState extends State<EligibilityScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Tr(
             '١. متى كانت آخر مرة تبرعت فيها بالدم؟',
             style: TextStyle(
-              color: _ink,
+              color: AppColors.ink,
               fontSize: 13,
               fontWeight: FontWeight.w800,
             ),
@@ -124,44 +105,44 @@ class _EligibilityScreenState extends State<EligibilityScreen> {
           DropdownButtonFormField<String>(
             initialValue: _lastDonation,
             isExpanded: true,
-            icon: const Icon(Icons.keyboard_arrow_down_rounded, color: _ink),
+            icon: Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.ink),
             decoration: InputDecoration(
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 11,
                 vertical: 4,
               ),
               filled: true,
-              fillColor: const Color(0xFFFBFCFD),
+              fillColor: AppColors.card,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(13),
-                borderSide: const BorderSide(color: _line),
+                borderSide: BorderSide(color: AppColors.line),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(13),
-                borderSide: const BorderSide(color: _line),
+                borderSide: BorderSide(color: AppColors.line),
               ),
             ),
-            items: const [
+            items: [
               DropdownMenuItem(
                 value: 'first',
-                child: Text('هذه أول مرة أتبرع فيها'),
+                child: Tr('هذه أول مرة أتبرع فيها'),
               ),
               DropdownMenuItem(
                 value: 'recent',
-                child: Text('منذ أقل من ٣ أشهر'),
+                child: Tr('منذ أقل من ٣ أشهر'),
               ),
               DropdownMenuItem(
                 value: 'overThreeMonths',
-                child: Text('منذ ٣ أشهر أو أكثر'),
+                child: Tr('منذ ٣ أشهر أو أكثر'),
               ),
             ],
             onChanged: (value) => setState(() => _lastDonation = value),
           ),
           const SizedBox(height: 15),
-          const Text(
+          Tr(
             '٢. هل تعاني من أي أمراض مزمنة أو تتناول أدوية حاليًا؟',
             style: TextStyle(
-              color: _ink,
+              color: AppColors.ink,
               fontSize: 13,
               fontWeight: FontWeight.w800,
             ),
@@ -174,10 +155,10 @@ class _EligibilityScreenState extends State<EligibilityScreen> {
             noLabel: 'لا، الحمد لله',
           ),
           const SizedBox(height: 10),
-          const Text(
+          Tr(
             '٣. هل تشعر بصحة جيدة اليوم (لا توجد إنفلونزا أو حمى)؟',
             style: TextStyle(
-              color: _ink,
+              color: AppColors.ink,
               fontSize: 13,
               fontWeight: FontWeight.w800,
             ),
@@ -200,7 +181,7 @@ class _EligibilityScreenState extends State<EligibilityScreen> {
                 MaterialPageRoute(builder: (_) => const HospitalsScreen()),
               ),
               style: FilledButton.styleFrom(
-                backgroundColor: _teal,
+                backgroundColor: AppColors.teal,
                 foregroundColor: Colors.white,
                 elevation: 2,
                 shadowColor: const Color(0x33119B8D),
@@ -212,7 +193,7 @@ class _EligibilityScreenState extends State<EligibilityScreen> {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              child: const Text('عرض المستشفيات ومواعيد بنك الدم'),
+              child: Tr('عرض المستشفيات ومواعيد بنك الدم'),
             ),
           ),
         ],
@@ -261,16 +242,16 @@ class _EligibilityScreenState extends State<EligibilityScreen> {
           children: [
             Radio<bool>(
               value: optionValue,
-              activeColor: _teal,
+              activeColor: AppColors.teal,
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               visualDensity: const VisualDensity(horizontal: -4, vertical: -3),
             ),
             Flexible(
-              child: Text(
+              child: Tr(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: _ink, fontSize: 12),
+                style: TextStyle(color: AppColors.ink, fontSize: 12),
               ),
             ),
           ],
@@ -284,10 +265,10 @@ class _EligibilityScreenState extends State<EligibilityScreen> {
     final message = eligible
         ? 'بناءً على إجاباتك، أنت مؤهل مبدئيًا للتبرع! وسيتم الفحص النهائي بالبنك.'
         : 'قد لا تكون مؤهلًا للتبرع حاليًا. استشر مختص بنك الدم لتقييم حالتك.';
-    final color = eligible ? _teal : const Color(0xFF9B6A1E);
+    final color = eligible ? AppColors.teal : AppColors.warnInk;
     final background = eligible
-        ? const Color(0xFFEAF7F5)
-        : const Color(0xFFFFF7E9);
+        ? AppColors.tealSoft
+        : AppColors.warnSoft;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
@@ -306,7 +287,7 @@ class _EligibilityScreenState extends State<EligibilityScreen> {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
+            child: Tr(
               message,
               textAlign: TextAlign.center,
               style: TextStyle(color: color, fontSize: 11, height: 1.5),

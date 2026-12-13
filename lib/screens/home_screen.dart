@@ -1,7 +1,10 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../core/strings/app_strings.dart';
+import '../core/theme/app_colors.dart';
 import '../core/widgets/app_toast.dart';
+import '../core/widgets/app_top_bar.dart';
 import '../core/widgets/app_bottom_navigation_bar.dart';
 import '../models/user_model.dart';
 import '../services/donor_service.dart';
@@ -21,16 +24,6 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen>
     with SingleTickerProviderStateMixin {
   // ألوان الديزاين
-  static const _teal = Color(0xFF2A9D8F);
-  static const _tealDark = Color(0xFF1E6B62);
-  static const _tealLight = Color(0xFFE8F6F4);
-  static const _coral = Color(0xFFE76F51);
-  static const _coralLight = Color(0xFFFDF0ED);
-  static const _peach = Color(0xFFF4A261);
-  static const _navy = Color(0xFF264653);
-  static const _offWhite = Color(0xFFF8F9FA);
-  static const _line = Color(0xFFE2E8F0);
-  static const _muted = Color(0xFF64748B);
 
   final _donorService = DonorService();
   final _userService = UserService();
@@ -91,10 +84,9 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   Widget build(BuildContext context) {
     final uid = _uid;
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: _offWhite,
+    return Scaffold(
+        backgroundColor: AppColors.app,
+        appBar: const AppTopBar(),
         bottomNavigationBar: const AppBottomNavigationBar(
           selectedTab: AppBottomTab.home,
         ),
@@ -111,12 +103,12 @@ class _HomeScreenState extends State<HomeScreen>
               const SizedBox(height: 14),
               _alertTicker(),
               const SizedBox(height: 18),
-              const Text(
+              Tr(
                 'ماذا تريد أن تفعل اليوم؟',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
-                  color: _navy,
+                  color: AppColors.ink,
                 ),
               ),
               const SizedBox(height: 10),
@@ -126,8 +118,8 @@ class _HomeScreenState extends State<HomeScreen>
                 subtitle:
                     'افحص أهليتك المبدئية واعرض أقرب المستشفيات ومواعيد بنك الدم.',
                 icon: Icons.volunteer_activism,
-                accent: _teal,
-                accentLight: _tealLight,
+                accent: AppColors.teal,
+                accentLight: AppColors.tealSoft,
                 hovered: _hoveredCard == 0,
                 onHover: (value) => _setHover(0, value),
                 onTap: () => Navigator.push(
@@ -142,8 +134,8 @@ class _HomeScreenState extends State<HomeScreen>
                 subtitle:
                     'أرسل نداء طوارئ فوري ليصل لجميع المستشفيات وبنوك الدم القريبة.',
                 icon: Icons.monitor_heart,
-                accent: _coral,
-                accentLight: _coralLight,
+                accent: AppColors.coral,
+                accentLight: AppColors.coralSoft,
                 hovered: _hoveredCard == 1,
                 onHover: (value) => _setHover(1, value),
                 onTap: () => _soon('/patient_request'),
@@ -153,7 +145,6 @@ class _HomeScreenState extends State<HomeScreen>
             ],
           ),
         ),
-      ),
     );
   }
 
@@ -163,7 +154,7 @@ class _HomeScreenState extends State<HomeScreen>
       Navigator.pushNamed(context, route);
     } catch (_) {
       if (!mounted) return;
-      AppToast.info(context, 'الشاشة دي لسه تحت التطوير');
+      AppToast.info(context, AppStrings.t('الشاشة دي لسه تحت التطوير'));
     }
   }
 
@@ -195,9 +186,9 @@ class _HomeScreenState extends State<HomeScreen>
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _line),
+        border: Border.all(color: AppColors.line),
         boxShadow: const [
           BoxShadow(
             color: Color(0x0D000000),
@@ -216,14 +207,14 @@ class _HomeScreenState extends State<HomeScreen>
                   height: 42,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: _tealLight,
+                    color: AppColors.tealSoft,
                     shape: BoxShape.circle,
-                    border: Border.all(color: _teal.withValues(alpha: 0.3)),
+                    border: Border.all(color: AppColors.teal.withValues(alpha: 0.3)),
                   ),
-                  child: Text(
+                  child: Tr(
                     _initials(name),
-                    style: const TextStyle(
-                      color: _tealDark,
+                    style: TextStyle(
+                      color: AppColors.tealDeep,
                       fontWeight: FontWeight.w800,
                       fontSize: 13,
                     ),
@@ -234,22 +225,22 @@ class _HomeScreenState extends State<HomeScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Tr(
                         'أهلاً بك 👋',
                         style: TextStyle(
                           fontSize: 11,
-                          color: Color(0xFF94A3B8),
+                          color: AppColors.inkMute,
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Text(
+                      Tr(
                         name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
-                          color: _navy,
+                          color: AppColors.ink,
                         ),
                       ),
                     ],
@@ -278,10 +269,10 @@ class _HomeScreenState extends State<HomeScreen>
           decoration: BoxDecoration(
             color: _bellHovered
                 ? const Color(0xFFE2E8F0)
-                : const Color(0xFFF1F5F9),
+                : AppColors.subtle2,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: const Icon(Icons.notifications_none, size: 20, color: _navy),
+          child: Icon(Icons.notifications_none, size: 20, color: AppColors.ink),
         ),
       ),
       Positioned(
@@ -303,8 +294,8 @@ class _HomeScreenState extends State<HomeScreen>
                     child: Container(
                       width: 10,
                       height: 10,
-                      decoration: const BoxDecoration(
-                        color: _coral,
+                      decoration: BoxDecoration(
+                        color: AppColors.coral,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -315,7 +306,7 @@ class _HomeScreenState extends State<HomeScreen>
                 width: 10,
                 height: 10,
                 decoration: BoxDecoration(
-                  color: _coral,
+                  color: AppColors.coral,
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 1.5),
                 ),
@@ -334,7 +325,7 @@ class _HomeScreenState extends State<HomeScreen>
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        gradient: const LinearGradient(colors: [_peach, _coral]),
+        gradient: LinearGradient(colors: [AppColors.peach, AppColors.coral]),
         boxShadow: const [
           BoxShadow(
             color: Color(0x33E76F51),
@@ -367,11 +358,11 @@ class _HomeScreenState extends State<HomeScreen>
             ),
           ),
           const SizedBox(width: 10),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                Tr(
                   'استغاثة عاجلة من مستشفى!',
                   style: TextStyle(
                     fontSize: 11,
@@ -380,7 +371,7 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                 ),
                 SizedBox(height: 2),
-                Text(
+                Tr(
                   'مطلوب فصيلة O- بحالة حادّة بمستشفى السلام',
                   style: TextStyle(fontSize: 11, color: Colors.white),
                 ),
@@ -411,7 +402,7 @@ class _HomeScreenState extends State<HomeScreen>
       duration: const Duration(milliseconds: 150),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: hovered ? accent : accent.withValues(alpha: 0.4),
@@ -443,7 +434,7 @@ class _HomeScreenState extends State<HomeScreen>
                     color: accentLight,
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: Text(
+                  child: Tr(
                     badge,
                     style: TextStyle(
                       fontSize: 10,
@@ -458,16 +449,16 @@ class _HomeScreenState extends State<HomeScreen>
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
-                    color: hovered ? accent : _navy,
+                    color: hovered ? accent : AppColors.ink,
                   ),
-                  child: Text(title),
+                  child: Tr(title),
                 ),
                 const SizedBox(height: 4),
-                Text(
+                Tr(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: _muted,
+                    color: AppColors.inkMute,
                     height: 1.5,
                   ),
                 ),
@@ -493,15 +484,15 @@ class _HomeScreenState extends State<HomeScreen>
   Widget _statsCard() => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: _navy,
+      color: AppColors.navy,
       borderRadius: BorderRadius.circular(16),
     ),
     child: Column(
       children: [
-        const Row(
+        Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
+            Tr(
               'إحصائيات الشبكة اليوم',
               style: TextStyle(
                 fontSize: 12,
@@ -509,7 +500,7 @@ class _HomeScreenState extends State<HomeScreen>
                 color: Colors.white,
               ),
             ),
-            Text('مباشر', style: TextStyle(fontSize: 10, color: _teal)),
+            Tr('مباشر', style: TextStyle(fontSize: 10, color: AppColors.teal)),
           ],
         ),
         const SizedBox(height: 8),
@@ -519,13 +510,13 @@ class _HomeScreenState extends State<HomeScreen>
               child: FutureBuilder<int>(
                 future: _donorsCount,
                 builder: (_, s) =>
-                    _stat(s.hasData ? '${s.data}' : '-', 'متبرع نشط', _teal),
+                    _stat(s.hasData ? '${s.data}' : '-', 'متبرع نشط', AppColors.teal),
               ),
             ),
             const SizedBox(width: 8),
-            Expanded(child: _stat('48', 'مستشفى شريكة', _peach)),
+            Expanded(child: _stat('48', 'مستشفى شريكة', AppColors.peach)),
             const SizedBox(width: 8),
-            Expanded(child: _stat('890', 'حالة مُنقذة', _coral)),
+            Expanded(child: _stat('890', 'حالة مُنقذة', AppColors.coral)),
           ],
         ),
       ],
@@ -540,7 +531,7 @@ class _HomeScreenState extends State<HomeScreen>
     ),
     child: Column(
       children: [
-        Text(
+        Tr(
           value,
           style: TextStyle(
             fontSize: 13,
@@ -549,7 +540,7 @@ class _HomeScreenState extends State<HomeScreen>
           ),
         ),
         const SizedBox(height: 2),
-        Text(
+        Tr(
           label,
           style: const TextStyle(fontSize: 10, color: Color(0xFFCBD5E1)),
         ),

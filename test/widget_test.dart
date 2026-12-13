@@ -1,10 +1,27 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:hayah_project/core/widgets/hayah_app.dart';
+import 'package:hayah_project/screens/eligibility_screen.dart';
+
+Widget _wrap(Widget child) {
+  return MaterialApp(
+    locale: const Locale('ar'),
+    supportedLocales: const [Locale('ar'), Locale('en')],
+    localizationsDelegates: const [
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
+    home: child,
+  );
+}
 
 void main() {
-  testWidgets('shows the initial donor eligibility questionnaire', (tester) async {
-    await tester.pumpWidget(const HayahApp());
+  testWidgets('shows the initial donor eligibility questionnaire', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_wrap(const EligibilityScreen()));
 
     expect(find.text('التقييم الطبي المبدئي'), findsOneWidget);
     expect(find.text('استبيان الأهلية السريع'), findsOneWidget);
@@ -16,7 +33,7 @@ void main() {
   testWidgets('updates the preliminary result when a health answer changes', (
     tester,
   ) async {
-    await tester.pumpWidget(const HayahApp());
+    await tester.pumpWidget(_wrap(const EligibilityScreen()));
 
     await tester.tap(find.text('نعم'));
     await tester.pumpAndSettle();

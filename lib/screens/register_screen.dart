@@ -1,7 +1,10 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../core/strings/app_strings.dart';
+import '../core/theme/app_colors.dart';
 import '../core/widgets/app_toast.dart';
+import '../core/widgets/app_top_bar.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
 import '../services/user_service.dart';
@@ -15,9 +18,6 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-  static const teal = Color(0xFF2A9D8F);
-  static const coral = Color(0xFFE76F51);
-  static const ink = Color(0xFF153943);
 
   final _formKey = GlobalKey<FormState>();
 
@@ -49,22 +49,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String _errorMessage(String code) {
     switch (code) {
       case 'email-already-in-use':
-        return 'البريد الإلكتروني مستخدم بالفعل';
+        return AppStrings.t('البريد الإلكتروني مستخدم بالفعل');
       case 'invalid-email':
-        return 'البريد الإلكتروني غير صحيح';
+        return AppStrings.t('البريد الإلكتروني غير صحيح');
       case 'weak-password':
-        return 'كلمة المرور ضعيفة';
+        return AppStrings.t('كلمة المرور ضعيفة');
       case 'user-not-found':
-        return 'الحساب غير موجود';
+        return AppStrings.t('الحساب غير موجود');
       case 'wrong-password':
       case 'invalid-credential':
-        return 'بيانات الدخول غير صحيحة';
+        return AppStrings.t('بيانات الدخول غير صحيحة');
       case 'network-request-failed':
-        return 'تحققي من اتصال الإنترنت';
+        return AppStrings.t('تحققي من اتصال الإنترنت');
       case 'too-many-requests':
-        return 'محاولات كثيرة، حاولي لاحقاً';
+        return AppStrings.t('محاولات كثيرة، حاولي لاحقاً');
       default:
-        return 'حدث خطأ، حاولي مرة أخرى';
+        return AppStrings.t('حدث خطأ، حاولي مرة أخرى');
     }
   }
 
@@ -85,7 +85,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         final user = credential.user;
 
         if (user == null) {
-          throw Exception('تعذر إنشاء الحساب');
+          throw Exception(AppStrings.t('تعذر إنشاء الحساب'));
         }
 
         await user.updateDisplayName(_name.text.trim());
@@ -98,7 +98,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         );
 
         await _users.saveUser(newUser);
-        AppToast.success(context, 'تم إنشاء الحساب وحفظ بياناتك');
+        AppToast.success(context, AppStrings.t('تم إنشاء الحساب وحفظ بياناتك'));
       }
 
       if (!mounted) return;
@@ -111,10 +111,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (mounted) _message(_errorMessage(e.code));
     } on FirebaseException catch (e) {
       if (mounted) {
-        _message('مشكلة في قاعدة البيانات: ${e.message}');
+        _message('${AppStrings.t('مشكلة في قاعدة البيانات:')} ${e.message}');
       }
     } catch (e) {
-      if (mounted) _message('حدث خطأ: $e');
+      if (mounted) _message('${AppStrings.t('حدث خطأ:')} $e');
     } finally {
       if (mounted) {
         setState(() => _loading = false);
@@ -126,14 +126,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final email = _email.text.trim();
 
     if (email.isEmpty || !RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(email)) {
-      _message('اكتبي بريدك الإلكتروني أولاً');
+      _message(AppStrings.t('اكتبي بريدك الإلكتروني أولاً'));
       return;
     }
 
     try {
       await _auth.resetPassword(email);
       if (mounted) {
-        AppToast.success(context, 'تم إرسال رابط استعادة كلمة المرور');
+        AppToast.success(context, AppStrings.t('تم إرسال رابط استعادة كلمة المرور'));
       }
     } on FirebaseAuthException catch (e) {
       if (mounted) _message(_errorMessage(e.code));
@@ -151,9 +151,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        Tr(
           label,
-          style: const TextStyle(color: ink, fontWeight: FontWeight.bold),
+          style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         TextFormField(
@@ -162,18 +162,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
           obscureText: password && _hidePassword,
           validator: validator,
           decoration: InputDecoration(
-            prefixIcon: Icon(icon, color: teal),
+            prefixIcon: Icon(icon, color: AppColors.teal),
             hintText: label,
             filled: true,
-            fillColor: Colors.white,
+            fillColor: AppColors.card,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: Color(0xFFE0ECE9)),
+              borderSide: BorderSide(color: AppColors.line),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: teal, width: 1.5),
+              borderSide: BorderSide(color: AppColors.teal, width: 1.5),
             ),
             suffixIcon: password
                 ? IconButton(
@@ -195,10 +195,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: const Color(0xFFF7FAF9),
+    return Scaffold(
+        backgroundColor: AppColors.page,
+        appBar: const AppTopBar(),
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -212,23 +211,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     children: [
                       const SizedBox(height: 15),
 
-                      const CircleAvatar(
+                      CircleAvatar(
                         radius: 42,
-                        backgroundColor: Color(0xFFE5F5F2),
+                        backgroundColor: AppColors.tealSoft,
                         child: Icon(
                           Icons.volunteer_activism,
-                          color: teal,
+                          color: AppColors.teal,
                           size: 43,
                         ),
                       ),
 
                       const SizedBox(height: 12),
 
-                      const Text(
+                      Tr(
                         'حــيــاة',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: teal,
+                          color: AppColors.teal,
                           fontSize: 30,
                           fontWeight: FontWeight.w900,
                         ),
@@ -236,13 +235,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                       const SizedBox(height: 12),
 
-                      Text(
+                      Tr(
                         _isLogin
                             ? 'أهلاً بعودتك إلى حياة'
                             : 'مرحباً بك في عائلة حياة',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: ink,
+                        style: TextStyle(
+                          color: AppColors.ink,
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                         ),
@@ -250,39 +249,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                       const SizedBox(height: 8),
 
-                      const Text(
+                      Tr(
                         'كل قطرة تمنح أملاً جديداً',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.black54),
+                        style: TextStyle(color: AppColors.inkSoft),
                       ),
 
                       const SizedBox(height: 28),
 
                       if (!_isLogin) ...[
                         _field(
-                          label: 'الاسم بالكامل',
+                          label: AppStrings.t('الاسم بالكامل'),
                           icon: Icons.person_outline,
                           controller: _name,
                           validator: (v) => v == null || v.trim().isEmpty
-                              ? 'اكتبي اسمك'
+                              ? AppStrings.t('اكتبي اسمك')
                               : null,
                         ),
                         const SizedBox(height: 16),
 
                         _field(
-                          label: 'رقم الهاتف',
+                          label: AppStrings.t('رقم الهاتف'),
                           icon: Icons.phone_outlined,
                           controller: _phone,
                           keyboard: TextInputType.phone,
                           validator: (v) => v == null || v.trim().length < 10
-                              ? 'رقم الهاتف غير صحيح'
+                              ? AppStrings.t('رقم الهاتف غير صحيح')
                               : null,
                         ),
                         const SizedBox(height: 16),
                       ],
 
                       _field(
-                        label: 'البريد الإلكتروني',
+                        label: AppStrings.t('البريد الإلكتروني'),
                         icon: Icons.email_outlined,
                         controller: _email,
                         keyboard: TextInputType.emailAddress,
@@ -291,19 +290,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 !RegExp(
                                   r'^[^@]+@[^@]+\.[^@]+',
                                 ).hasMatch(v.trim())
-                            ? 'البريد الإلكتروني غير صحيح'
+                            ? AppStrings.t('البريد الإلكتروني غير صحيح')
                             : null,
                       ),
 
                       const SizedBox(height: 16),
 
                       _field(
-                        label: 'كلمة المرور',
+                        label: AppStrings.t('كلمة المرور'),
                         icon: Icons.lock_outline,
                         controller: _password,
                         password: true,
                         validator: (v) => v == null || v.length < 6
-                            ? 'كلمة المرور يجب ألا تقل عن 6 أحرف'
+                            ? AppStrings.t('كلمة المرور يجب ألا تقل عن 6 أحرف')
                             : null,
                       ),
 
@@ -312,9 +311,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           alignment: Alignment.centerLeft,
                           child: TextButton(
                             onPressed: _resetPassword,
-                            child: const Text(
+                            child: Tr(
                               'نسيت كلمة المرور؟',
-                              style: TextStyle(color: coral),
+                              style: TextStyle(color: AppColors.coral),
                             ),
                           ),
                         ),
@@ -324,13 +323,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFF4EA),
+                            color: AppColors.warnSoft,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Text(
+                          child: Tr(
                             'لا تحتاج لاختيار نوع الحساب الآن. يمكنك تحديده لاحقاً.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: ink, fontSize: 12),
+                            style: TextStyle(color: AppColors.ink, fontSize: 12),
                           ),
                         ),
                       ],
@@ -342,7 +341,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         child: FilledButton(
                           onPressed: _loading ? null : _submit,
                           style: FilledButton.styleFrom(
-                            backgroundColor: teal,
+                            backgroundColor: AppColors.teal,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
                             ),
@@ -351,7 +350,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               ? const CircularProgressIndicator(
                                   color: Colors.white,
                                 )
-                              : Text(
+                              : Tr(
                                   _isLogin
                                       ? 'تسجيل الدخول'
                                       : 'إنشاء الحساب والمتابعة',
@@ -368,7 +367,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
+                          Tr(
                             _isLogin ? 'ليس لديك حساب؟' : 'لديك حساب بالفعل؟',
                           ),
                           TextButton(
@@ -380,10 +379,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     });
                                     _formKey.currentState?.reset();
                                   },
-                            child: Text(
+                            child: Tr(
                               _isLogin ? 'إنشاء حساب' : 'تسجيل الدخول',
-                              style: const TextStyle(
-                                color: coral,
+                              style: TextStyle(
+                                color: AppColors.coral,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -393,11 +392,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                       const SizedBox(height: 18),
 
-                      const Text(
+                      Tr(
                         'كل قطرة تمنح أملاً جديداً ❤️',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: coral,
+                          color: AppColors.coral,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -408,7 +407,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ),
         ),
-      ),
     );
   }
 }

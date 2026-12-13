@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import '../core/strings/app_strings.dart';
+import '../core/theme/app_colors.dart';
 import '../core/widgets/app_bottom_navigation_bar.dart';
 import '../core/widgets/app_toast.dart';
+import '../core/widgets/app_top_bar.dart';
 import '../models/hospital_model.dart';
 import '../services/hospitals_data.dart';
 
@@ -14,15 +17,6 @@ class HospitalsScreen extends StatefulWidget {
 }
 
 class _HospitalsScreenState extends State<HospitalsScreen> {
-  static const Color _primaryTeal = Color(0xFF2B8A78);
-  static const Color _pageBg = Color(0xFFF6F8F9);
-  static const Color _cardBg = Color(0xFFFFFFFF);
-  static const Color _cardBorder = Color(0xFFE7ECEB);
-  static const Color _titleColor = Color(0xFF1A2B2A);
-  static const Color _subtitleColor = Color(0xFF7A8B8A);
-  static const Color _hoursBoxBg = Color(0xFFF7F9FA);
-  static const Color _badgeBg = Color(0xFFC9EED9);
-  static const Color _badgeText = Color(0xFF1A6B43);
 
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
@@ -48,40 +42,28 @@ class _HospitalsScreenState extends State<HospitalsScreen> {
 
   void _confirmDonation(HospitalModel hospital) {
     setState(() => _confirmedHospitalIds.add(hospital.id));
-    AppToast.success(context, 'تم تأكيد التوجه للتبرع إلى ${hospital.name}');
+    AppToast.success(
+      context,
+      '${AppStrings.t('تم تأكيد التوجه للتبرع إلى')} ${hospital.name}',
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final hospitals = _filteredHospitals;
 
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: _pageBg,
-        appBar: AppBar(
-          backgroundColor: _pageBg,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          centerTitle: true,
-          title: const Text(
-            'المستشفيات ومواعيد بنوك الدم',
-            style: TextStyle(
-              color: _titleColor,
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
+    return Scaffold(
+        backgroundColor: AppColors.page,
+        appBar: const AppTopBar(title: 'المستشفيات ومواعيد بنوك الدم'),
         body: Column(
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
               child: Container(
                 decoration: BoxDecoration(
-                  color: _cardBg,
+                  color: AppColors.card,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: _cardBorder),
+                  border: Border.all(color: AppColors.line),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.02),
@@ -93,17 +75,17 @@ class _HospitalsScreenState extends State<HospitalsScreen> {
                 child: TextField(
                   controller: _searchController,
                   onChanged: (value) => setState(() => _searchQuery = value),
-                  textAlign: TextAlign.right,
-                  style: const TextStyle(fontSize: 14, color: _titleColor),
+                  textAlign: TextAlign.start,
+                  style: TextStyle(fontSize: 14, color: AppColors.ink),
                   decoration: InputDecoration(
-                    hintText: 'ابحث باسم المستشفى أو المنطقة...',
-                    hintStyle: const TextStyle(
-                      color: Color(0xFF9AA7A6),
+                    hintText: AppStrings.t('ابحث باسم المستشفى أو المنطقة...'),
+                    hintStyle: TextStyle(
+                      color: AppColors.inkMute,
                       fontSize: 13.5,
                     ),
-                    prefixIcon: const Icon(
+                    prefixIcon: Icon(
                       Icons.search,
-                      color: Color(0xFF8B9998),
+                      color: AppColors.inkMute,
                       size: 22,
                     ),
                     suffixIcon: _searchQuery.isNotEmpty
@@ -112,9 +94,9 @@ class _HospitalsScreenState extends State<HospitalsScreen> {
                               _searchController.clear();
                               setState(() => _searchQuery = '');
                             },
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.close,
-                              color: Color(0xFF8B9998),
+                              color: AppColors.inkMute,
                               size: 18,
                             ),
                           )
@@ -130,10 +112,10 @@ class _HospitalsScreenState extends State<HospitalsScreen> {
             ),
             Expanded(
               child: hospitals.isEmpty
-                  ? const Center(
-                      child: Text(
+                  ? Center(
+                      child: Tr(
                         'لا توجد مستشفيات مطابقة للبحث',
-                        style: TextStyle(color: _subtitleColor, fontSize: 15),
+                        style: TextStyle(color: AppColors.inkMute, fontSize: 15),
                       ),
                     )
                   : ListView.builder(
@@ -153,7 +135,6 @@ class _HospitalsScreenState extends State<HospitalsScreen> {
           ],
         ),
         bottomNavigationBar: const AppBottomNavigationBar(selectedTab: null),
-      ),
     );
   }
 }
@@ -175,9 +156,9 @@ class _HospitalCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: _HospitalsScreenState._cardBg,
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _HospitalsScreenState._cardBorder),
+        border: Border.all(color: AppColors.line),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -198,8 +179,8 @@ class _HospitalCard extends StatelessWidget {
                   children: [
                     Text(
                       hospital.name,
-                      style: const TextStyle(
-                        color: _HospitalsScreenState._titleColor,
+                      style: TextStyle(
+                        color: AppColors.ink,
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                       ),
@@ -207,17 +188,17 @@ class _HospitalCard extends StatelessWidget {
                     const SizedBox(height: 5),
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.location_on_outlined,
                           size: 16,
-                          color: _HospitalsScreenState._primaryTeal,
+                          color: AppColors.teal,
                         ),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
                             '${hospital.address}، ${hospital.city} (${hospital.distanceText})',
-                            style: const TextStyle(
-                              color: _HospitalsScreenState._subtitleColor,
+                            style: TextStyle(
+                              color: AppColors.inkMute,
                               fontSize: 12.5,
                             ),
                           ),
@@ -234,13 +215,13 @@ class _HospitalCard extends StatelessWidget {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: _HospitalsScreenState._badgeBg,
+                  color: AppColors.tealSoft,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   hospital.statusLabel,
-                  style: const TextStyle(
-                    color: _HospitalsScreenState._badgeText,
+                  style: TextStyle(
+                    color: AppColors.tealDeep,
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
                   ),
@@ -252,21 +233,21 @@ class _HospitalCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: _HospitalsScreenState._hoursBoxBg,
+              color: AppColors.subtle,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.access_time,
                   size: 17,
-                  color: _HospitalsScreenState._primaryTeal,
+                  color: AppColors.teal,
                 ),
                 const SizedBox(width: 6),
-                const Text(
+                Tr(
                   'مواعيد بنك الدم:',
                   style: TextStyle(
-                    color: Color(0xFF4F605F),
+                    color: AppColors.inkSoft,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                   ),
@@ -274,8 +255,8 @@ class _HospitalCard extends StatelessWidget {
                 const Spacer(),
                 Text(
                   hospital.workingHours,
-                  style: const TextStyle(
-                    color: _HospitalsScreenState._titleColor,
+                  style: TextStyle(
+                    color: AppColors.ink,
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                   ),
@@ -289,16 +270,16 @@ class _HospitalCard extends StatelessWidget {
             child: ElevatedButton(
               onPressed: isConfirmed ? null : onConfirm,
               style: ElevatedButton.styleFrom(
-                backgroundColor: _HospitalsScreenState._primaryTeal,
-                disabledBackgroundColor: const Color(0xFFD9E1DF),
+                backgroundColor: AppColors.teal,
+                disabledBackgroundColor: AppColors.subtle2,
                 foregroundColor: Colors.white,
-                disabledForegroundColor: const Color(0xFF657371),
+                disabledForegroundColor: AppColors.inkMute,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: Text(
+              child: Tr(
                 isConfirmed ? 'تم تأكيد التوجه للتبرع' : 'تأكيد التوجه للتبرع',
                 style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
               ),
