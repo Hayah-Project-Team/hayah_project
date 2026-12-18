@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../screens/home_screen.dart';
 import '../../screens/login_screen.dart';
+import '../../screens/welcome_screen.dart';
 import '../../services/session_preferences.dart';
 
 class AuthGate extends StatefulWidget {
@@ -23,11 +24,11 @@ class _AuthGateState extends State<AuthGate> {
       if (user != null && rememberMe) return const HomeScreen();
       if (user != null) await FirebaseAuth.instance.signOut();
     } catch (_) {
-      // If local preferences cannot be read, show login instead of assuming
-      // that the user asked to keep the session active.
+      // If local preferences cannot be read, require an explicit login.
+      return const LoginScreen();
     }
 
-    return const LoginScreen();
+    return const WelcomeScreen();
   }
 
   @override

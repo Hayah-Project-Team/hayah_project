@@ -6,10 +6,13 @@ import '../../screens/emergency_feed_screen.dart';
 import '../../screens/home_screen.dart';
 import '../../screens/hospitals_screen.dart';
 import '../../screens/login_screen.dart';
+import '../../screens/profile_screen.dart';
+import '../../screens/register_screen.dart';
 import '../../screens/splash_screen.dart';
 import '../../screens/welcome_screen.dart';
 import '../app_settings.dart';
 import '../constants/app_constants.dart';
+import '../../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
@@ -39,15 +42,25 @@ class HayahApp extends StatelessWidget {
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
           themeMode: settings.themeMode,
-          initialRoute: SplashScreen.routeName,
+          home: const SplashScreen(),
           routes: {
-            SplashScreen.routeName: (_) => const SplashScreen(),
             WelcomeScreen.routeName: (_) => const WelcomeScreen(),
             EligibilityScreen.routeName: (_) => const EligibilityScreen(),
             HomeScreen.routeName: (_) => const HomeScreen(),
             EmergencyFeedScreen.routeName: (_) => const EmergencyFeedScreen(),
             HospitalsScreen.routeName: (_) => const HospitalsScreen(),
             LoginScreen.routeName: (_) => const LoginScreen(),
+            RegisterScreen.routeName: (_) => const RegisterScreen(),
+            ProfileScreen.routeName: (context) => ProfileScreen(
+              onLogout: () async {
+                await AuthService().logout();
+                if (!context.mounted) return;
+                Navigator.of(context).pushNamedAndRemoveUntil(
+                  WelcomeScreen.routeName,
+                  (_) => false,
+                );
+              },
+            ),
           },
         );
       },
