@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../strings/app_strings.dart';
 import '../theme/app_colors.dart';
-import 'app_toast.dart';
 
 enum AppBottomTab { home, emergencies, account }
 
@@ -15,13 +14,8 @@ class AppBottomNavigationBar extends StatelessWidget {
     final route = switch (tab) {
       AppBottomTab.home => '/home',
       AppBottomTab.emergencies => '/emergency-feed',
-      AppBottomTab.account => null,
+      AppBottomTab.account => '/profile',
     };
-
-    if (route == null) {
-      AppToast.info(context, AppStrings.t('صفحة الحساب لسه تحت التطوير'));
-      return;
-    }
 
     Navigator.of(context).pushNamedAndRemoveUntil(route, (_) => false);
   }

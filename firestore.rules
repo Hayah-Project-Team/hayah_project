@@ -27,8 +27,14 @@ service cloud.firestore {
       allow update: if ownsUserDocument(userId)
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.role == resource.data.role
+        && request.resource.data.name is string
+        && request.resource.data.phone is string
+        && request.resource.data.city is string
+        && request.resource.data.bloodType is string
+        && (!('lastDonationDate' in request.resource.data)
+          || request.resource.data.lastDonationDate is timestamp)
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['name', 'phone', 'email']);
+          .hasOnly(['name', 'phone', 'city', 'bloodType', 'lastDonationDate']);
 
       allow delete: if false;
     }
