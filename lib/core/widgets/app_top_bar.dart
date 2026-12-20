@@ -8,18 +8,26 @@ import '../theme/app_colors.dart';
 ///
 /// في أي شاشة: `appBar: const AppTopBar(title: 'عنوان الشاشة')`.
 class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
-  const AppTopBar({super.key, this.title, this.showBack = false});
+  const AppTopBar({super.key, this.title, this.showBack = false, this.onBack});
 
   final String? title;
   final bool showBack;
+  final VoidCallback? onBack;
 
   @override
   Size get preferredSize => const Size.fromHeight(57); // 56 للبار + 1 خط تحت
 
   @override
-  Widget build(BuildContext context) {
-    final settings = AppSettings.instance;
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: AppSettings.instance,
+    builder: (context, _) {
+      final settings = AppSettings.instance;
+      AppColors.applyMode(settings.isDark);
+      return _buildAppBar(context, settings);
+    },
+  );
 
+  Widget _buildAppBar(BuildContext context, AppSettings settings) {
     return AppBar(
       backgroundColor: AppColors.panel,
       foregroundColor: AppColors.ink,
@@ -29,7 +37,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
       leading: showBack
           ? IconButton(
               tooltip: AppStrings.t('رجوع'),
-              onPressed: () => Navigator.maybePop(context),
+              onPressed: onBack ?? () => Navigator.maybePop(context),
               icon: const Icon(Icons.chevron_right_rounded, size: 26),
             )
           : null,
@@ -81,7 +89,9 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
           tooltip: settings.isDark ? 'Light mode' : 'Dark mode',
           onPressed: settings.toggleTheme,
           icon: Icon(
-            settings.isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+            settings.isDark
+                ? Icons.wb_sunny_rounded
+                : Icons.nightlight_round,
             size: 20,
           ),
         ),
@@ -115,20 +125,35 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
 
   Widget _langButton(AppSettings settings, String code, String label) {
     final active = settings.locale.languageCode == code;
-    return GestureDetector(
-      onTap: () => settings.setLanguage(code),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-          color: active ? AppColors.teal : Colors.transparent,
-          borderRadius: BorderRadius.circular(999),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w800,
-            color: active ? Colors.white : AppColors.inkMute,
+    return Semantics(
+      button: true,
+      selected: active,
+      label: code == 'ar' ? 'العربية' : 'English',
+      child: GestureDetector(
+        onTap: () => settings.setLanguage(code),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: active ? AppColors.teal : Colors.transparent,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (active) ...[
+                const Icon(Icons.check_rounded, size: 11, color: Colors.white),
+                const SizedBox(width: 2),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  color: active ? Colors.white : AppColors.inkMute,
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -3,15 +3,19 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../../screens/eligibility_screen.dart';
 import '../../screens/emergency_feed_screen.dart';
+import '../../screens/donation_choice_screen.dart';
 import '../../screens/home_screen.dart';
 import '../../screens/hospitals_screen.dart';
 import '../../screens/login_screen.dart';
 import '../../screens/profile_screen.dart';
+import '../../screens/patient_request_screen.dart';
+import '../../screens/notifications_screen.dart';
 import '../../screens/register_screen.dart';
 import '../../screens/splash_screen.dart';
 import '../../screens/welcome_screen.dart';
 import '../app_settings.dart';
 import '../constants/app_constants.dart';
+import 'app_settings_builder.dart';
 import '../../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
@@ -42,25 +46,46 @@ class HayahApp extends StatelessWidget {
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
           themeMode: settings.themeMode,
-          home: const SplashScreen(),
+          home: AppSettingsBuilder(builder: (_) => SplashScreen()),
           routes: {
-            WelcomeScreen.routeName: (_) => const WelcomeScreen(),
-            EligibilityScreen.routeName: (_) => const EligibilityScreen(),
-            HomeScreen.routeName: (_) => const HomeScreen(),
-            EmergencyFeedScreen.routeName: (_) => const EmergencyFeedScreen(),
-            HospitalsScreen.routeName: (_) => const HospitalsScreen(),
-            LoginScreen.routeName: (_) => const LoginScreen(),
-            RegisterScreen.routeName: (_) => const RegisterScreen(),
-            ProfileScreen.routeName: (context) => ProfileScreen(
-              onLogout: () async {
-                await AuthService().logout();
-                if (!context.mounted) return;
-                Navigator.of(context).pushNamedAndRemoveUntil(
-                  WelcomeScreen.routeName,
-                  (_) => false,
-                );
-              },
+            WelcomeScreen.routeName: (_) =>
+                AppSettingsBuilder(builder: (_) => WelcomeScreen()),
+            EligibilityScreen.routeName: (_) =>
+                AppSettingsBuilder(builder: (_) => EligibilityScreen()),
+            HomeScreen.routeName: (_) =>
+                AppSettingsBuilder(builder: (_) => HomeScreen()),
+            EmergencyFeedScreen.routeName: (_) =>
+                AppSettingsBuilder(builder: (_) => EmergencyFeedScreen()),
+            DonationChoiceScreen.routeName: (_) =>
+                AppSettingsBuilder(builder: (_) => DonationChoiceScreen()),
+            NotificationsScreen.routeName: (_) =>
+                AppSettingsBuilder(builder: (_) => NotificationsScreen()),
+            HospitalsScreen.routeName: (_) =>
+                AppSettingsBuilder(builder: (_) => HospitalsScreen()),
+            LoginScreen.routeName: (_) =>
+                AppSettingsBuilder(builder: (_) => LoginScreen()),
+            RegisterScreen.routeName: (_) =>
+                AppSettingsBuilder(builder: (_) => RegisterScreen()),
+            ProfileScreen.routeName: (context) => AppSettingsBuilder(
+              builder: (context) => ProfileScreen(
+                onLogout: () async {
+                  await AuthService().logout();
+                  if (!context.mounted) return;
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(
+                      builder: (_) => AppSettingsBuilder(
+                        builder: (_) => const LoginScreen(
+                          showLogoutSuccess: true,
+                        ),
+                      ),
+                    ),
+                    (_) => false,
+                  );
+                },
+              ),
             ),
+            PatientRequestScreen.routeName: (_) =>
+                AppSettingsBuilder(builder: (_) => PatientRequestScreen()),
           },
         );
       },

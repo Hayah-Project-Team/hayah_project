@@ -10,6 +10,7 @@ class BloodRequestModel {
   final String urgencyLevel; // مثال: critical, urgent, normal
   final String status; // مثال: pending, fulfilled, cancelled
   final String contactPhone;
+  final bool shareContact;
   final String? requesterId;
   final String? notes;
   final DateTime createdAt;
@@ -24,6 +25,7 @@ class BloodRequestModel {
     required this.urgencyLevel,
     required this.status,
     required this.contactPhone,
+    this.shareContact = false,
     this.requesterId,
     this.notes,
     required this.createdAt,
@@ -60,6 +62,7 @@ class BloodRequestModel {
       urgencyLevel: map['urgencyLevel']?.toString() ?? 'urgent',
       status: map['status']?.toString() ?? 'pending',
       contactPhone: map['contactPhone']?.toString() ?? '',
+      shareContact: map['shareContact'] == true,
       requesterId: map['requesterId']?.toString(),
       notes: map['notes']?.toString(),
       createdAt: parsedDate,
@@ -77,6 +80,7 @@ class BloodRequestModel {
       'urgencyLevel': urgencyLevel,
       'status': status,
       'contactPhone': contactPhone,
+      'shareContact': shareContact,
       if (requesterId != null) 'requesterId': requesterId,
       if (notes != null && notes!.trim().isNotEmpty) 'notes': notes!.trim(),
       'createdAt': Timestamp.fromDate(createdAt),
@@ -93,6 +97,7 @@ class BloodRequestModel {
     String? urgencyLevel,
     String? status,
     String? contactPhone,
+    bool? shareContact,
     String? requesterId,
     String? notes,
     DateTime? createdAt,
@@ -107,6 +112,7 @@ class BloodRequestModel {
       urgencyLevel: urgencyLevel ?? this.urgencyLevel,
       status: status ?? this.status,
       contactPhone: contactPhone ?? this.contactPhone,
+      shareContact: shareContact ?? this.shareContact,
       requesterId: requesterId ?? this.requesterId,
       notes: notes ?? this.notes,
       createdAt: createdAt ?? this.createdAt,

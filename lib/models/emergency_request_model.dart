@@ -16,8 +16,7 @@ EmergencyStatus _statusFrom(String? v) {
   }
 }
 
-/// نموذج نداء الطوارئ (مستند من مجموعة blood_requests).
-/// أسماء الحقول افتراضية لحد ما Member 5 يثبّت شكل المستند، عدّليها هنا بس.
+/// نموذج نداء الطوارئ العام، ويشمل الملاحظات وبيانات التواصل عند الموافقة.
 class EmergencyRequestModel {
   final String id;
   final String bloodType;
@@ -27,6 +26,7 @@ class EmergencyRequestModel {
   final String priority; // urgent / high / normal
   final EmergencyStatus status;
   final String? contactPhone; // يظهر فقط لو الطلب سمح بالتواصل
+  final String? contactName;
   final String? notes;
   final DateTime? createdAt;
 
@@ -39,6 +39,7 @@ class EmergencyRequestModel {
     required this.priority,
     required this.status,
     this.contactPhone,
+    this.contactName,
     this.notes,
     this.createdAt,
   });
@@ -56,10 +57,9 @@ class EmergencyRequestModel {
       location: (d['location'] ?? '').toString(),
       priority: (d['priority'] ?? 'normal').toString(),
       status: _statusFrom(d['status'] as String?),
-      contactPhone: d['allowContact'] == false
-          ? null
-          : (d['contactPhone'] as String?),
-      notes: d['notes'] as String?,
+      contactPhone: d['contactPhone']?.toString(),
+      contactName: d['contactName']?.toString(),
+      notes: d['notes']?.toString(),
       createdAt: ts is Timestamp ? ts.toDate() : null,
     );
   }

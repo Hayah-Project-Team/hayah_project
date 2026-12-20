@@ -1,8 +1,15 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/app_bottom_navigation_bar.dart';
 import '../core/widgets/app_toast.dart';
+import '../models/blood_request_model.dart';
+import '../models/hospital_booking_model.dart';
 import '../models/profile_model.dart';
+import '../services/blood_request_service.dart';
+import '../services/hospital_booking_service.dart';
 import '../services/profile_service.dart';
 
 /// الشاشة 9: الملف الشخصي وبيانات الحساب.
@@ -31,6 +38,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   ];
 
   final _service = ProfileService();
+  final _bookingService = HospitalBookingService();
+  final _bloodRequestService = BloodRequestService();
+  late final Stream<List<HospitalBookingModel>> _bookingsStream;
+  late final Stream<List<BloodRequestModel>> _bloodRequestsStream;
+  Timer? _bookingExpiryTimer;
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _phone = TextEditingController();
@@ -44,11 +56,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    _bookingsStream = _bookingService.watchMyBookings();
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    _bloodRequestsStream = uid == null
+        ? const Stream<List<BloodRequestModel>>.empty()
+        : _bloodRequestService.watchRequestsByRequester(uid);
+    _bookingExpiryTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {});
+    });
     _load();
   }
 
   @override
   void dispose() {
+    _bookingExpiryTimer?.cancel();
     _name.dispose();
     _phone.dispose();
     _city.dispose();
@@ -162,6 +183,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _eligibilityBanner(p),
           const SizedBox(height: 16),
         ],
+        _hospitalBookingsSection(),
+        const SizedBox(height: 16),
+        _bloodRequestsSection(),
+        const SizedBox(height: 16),
         _sectionTitle('بيانات الحساب'),
         const SizedBox(height: 8),
         _infoCard(p),
@@ -169,6 +194,503 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _logoutButton(),
       ],
     );
+  }
+
+  Widget _hospitalBookingsSection() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _sectionTitle('المستشفيات التي أكدت التوجه إليها'),
+      const SizedBox(height: 8),
+      StreamBuilder<List<HospitalBookingModel>>(
+        stream: _bookingsStream,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return _bookingMessage('تعذر تحميل الحجوزات الآن');
+          }
+          if (!snapshot.hasData) {
+            return Container(
+              padding: const EdgeInsets.all(18),
+              decoration: _cardDeco(),
+              child: const Center(
+                child: CircularProgressIndicator(color: AppColors.teal),
+              ),
+            );
+          }
+
+          final bookings = snapshot.data!;
+          if (bookings.isEmpty) {
+            return _bookingMessage('لم تؤكد التوجه إلى أي مستشفى حتى الآن');
+          }
+
+          return Column(children: bookings.map(_bookingCard).toList());
+        },
+      ),
+    ],
+  );
+
+  Widget _bloodRequestsSection() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _sectionTitle('نداءات الاستغاثة التي أنشأتها'),
+      const SizedBox(height: 8),
+      StreamBuilder<List<BloodRequestModel>>(
+        stream: _bloodRequestsStream,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return _bookingMessage('تعذر تحميل نداءاتك الآن');
+          }
+          if (!snapshot.hasData) {
+            return Container(
+              padding: const EdgeInsets.all(18),
+              decoration: _cardDeco(),
+              child: const Center(
+                child: CircularProgressIndicator(color: AppColors.teal),
+              ),
+            );
+          }
+          final requests = snapshot.data!;
+          if (requests.isEmpty) {
+            return _bookingMessage('لم تنشئ أي نداء استغاثة حتى الآن');
+          }
+          return Column(children: requests.map(_bloodRequestCard).toList());
+        },
+      ),
+    ],
+  );
+
+  Widget _bloodRequestCard(BloodRequestModel request) {
+    final isOpen = request.status == 'pending';
+    final statusLabel = isOpen ? 'مفتوح' : 'مغلق';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: _cardDeco(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: isOpen ? AppColors.coralSoft : AppColors.subtle2,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Text(
+                  request.bloodType,
+                  style: TextStyle(
+                    color: isOpen ? AppColors.coral : AppColors.inkMute,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      request.patientName,
+                      style: TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${request.unitsNeeded} وحدة مطلوبة في ${request.hospitalName}',
+                      style: TextStyle(color: AppColors.inkSoft, fontSize: 12),
+                    ),
+                    if (request.city.isNotEmpty)
+                      Text(
+                        request.city,
+                        style: TextStyle(color: AppColors.inkMute, fontSize: 12),
+                      ),
+                  ],
+                ),
+              ),
+              _badge(
+                statusLabel,
+                isOpen ? AppColors.coral : AppColors.inkMute,
+                isOpen ? AppColors.coralSoft : AppColors.subtle2,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              TextButton.icon(
+                onPressed: () => _editBloodRequest(request),
+                icon: const Icon(Icons.edit_outlined, size: 17),
+                label: const Text('تعديل'),
+              ),
+              if (isOpen)
+                TextButton.icon(
+                  onPressed: () => _closeBloodRequest(request),
+                  icon: const Icon(Icons.check_circle_outline, size: 17),
+                  label: const Text('إغلاق'),
+                ),
+              TextButton.icon(
+                onPressed: () => _deleteBloodRequest(request),
+                style: TextButton.styleFrom(foregroundColor: AppColors.coral),
+                icon: const Icon(Icons.delete_outline, size: 17),
+                label: const Text('حذف'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _editBloodRequest(BloodRequestModel request) async {
+    final name = TextEditingController(text: request.patientName);
+    final phone = TextEditingController(text: request.contactPhone);
+    final units = TextEditingController(text: request.unitsNeeded.toString());
+    final hospital = TextEditingController(text: request.hospitalName);
+    final city = TextEditingController(text: request.city);
+    final notes = TextEditingController(text: request.notes ?? '');
+    final formKey = GlobalKey<FormState>();
+    var bloodType = request.bloodType;
+    var urgency = request.urgencyLevel;
+    var shareContact = request.shareContact;
+
+    try {
+      final updated = await showDialog<BloodRequestModel>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: const Text('تعديل نداء الاستغاثة'),
+            content: SizedBox(
+              width: 420,
+              child: Form(
+                key: formKey,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _requestEditField(name, 'اسم المريض'),
+                      _requestEditField(
+                        phone,
+                        'رقم التواصل',
+                        keyboardType: TextInputType.phone,
+                      ),
+                      _requestEditField(
+                        units,
+                        'عدد الوحدات',
+                        keyboardType: TextInputType.number,
+                        validator: (value) {
+                          final number = int.tryParse(value?.trim() ?? '');
+                          return number == null || number < 1
+                              ? 'أدخل عدد وحدات صحيحًا'
+                              : null;
+                        },
+                      ),
+                      _requestEditField(hospital, 'المستشفى أو بنك الدم'),
+                      _requestEditField(city, 'المدينة'),
+                      _requestEditField(
+                        notes,
+                        'ملاحظات (اختياري)',
+                        validator: (_) => null,
+                        maxLines: 3,
+                      ),
+                      DropdownButtonFormField<String>(
+                        initialValue: _bloodTypes.contains(bloodType)
+                            ? bloodType
+                            : _bloodTypes.first,
+                        decoration: const InputDecoration(labelText: 'فصيلة الدم'),
+                        items: _bloodTypes
+                            .map((type) => DropdownMenuItem(value: type, child: Text(type)))
+                            .toList(),
+                        onChanged: (value) => setDialogState(
+                          () => bloodType = value ?? bloodType,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        initialValue: ['critical', 'urgent', 'normal'].contains(urgency)
+                            ? urgency
+                            : 'urgent',
+                        decoration: const InputDecoration(labelText: 'درجة الاستعجال'),
+                        items: const [
+                          DropdownMenuItem(value: 'critical', child: Text('حرج جدًا')),
+                          DropdownMenuItem(value: 'urgent', child: Text('عاجل')),
+                          DropdownMenuItem(value: 'normal', child: Text('عادي')),
+                        ],
+                        onChanged: (value) => setDialogState(
+                          () => urgency = value ?? urgency,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: shareContact,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        title: const Text(
+                          'السماح بعرض الاسم ورقم الهاتف للمتبرعين',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                        onChanged: (value) => setDialogState(
+                          () => shareContact = value ?? false,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('إلغاء'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  if (!formKey.currentState!.validate()) return;
+                  Navigator.of(dialogContext).pop(
+                    request.copyWith(
+                      patientName: name.text.trim(),
+                      contactPhone: phone.text.trim(),
+                      unitsNeeded: int.parse(units.text.trim()),
+                      hospitalName: hospital.text.trim(),
+                      city: city.text.trim(),
+                      notes: notes.text.trim(),
+                      bloodType: bloodType,
+                      urgencyLevel: urgency,
+                      shareContact: shareContact,
+                    ),
+                  );
+                },
+                style: FilledButton.styleFrom(backgroundColor: AppColors.teal),
+                child: const Text('حفظ'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (updated == null) return;
+      await _bloodRequestService.updateBloodRequest(updated);
+      _snack('تم تحديث نداء الاستغاثة', AppColors.teal);
+    } catch (error) {
+      _snack('تعذر تحديث النداء: $error', AppColors.coral);
+    } finally {
+      name.dispose();
+      phone.dispose();
+      units.dispose();
+      hospital.dispose();
+      city.dispose();
+      notes.dispose();
+    }
+  }
+
+  Widget _requestEditField(
+    TextEditingController controller,
+    String label, {
+    TextInputType? keyboardType,
+    String? Function(String?)? validator,
+    int maxLines = 1,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: TextFormField(
+      controller: controller,
+      keyboardType: keyboardType,
+      validator: validator ??
+          (value) => value == null || value.trim().isEmpty ? 'أدخل $label' : null,
+      maxLines: maxLines,
+      decoration: InputDecoration(labelText: label),
+    ),
+  );
+
+  Future<bool> _confirmBloodRequestAction(String title, String message) async {
+    return await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(title),
+            content: Text(message),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('إلغاء'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                style: FilledButton.styleFrom(backgroundColor: AppColors.coral),
+                child: const Text('تأكيد'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
+  Future<void> _closeBloodRequest(BloodRequestModel request) async {
+    final confirmed = await _confirmBloodRequestAction(
+      'إغلاق النداء',
+      'بعد الإغلاق لن يظهر النداء للمتبرعين كحالة نشطة. هل تريد المتابعة؟',
+    );
+    if (!confirmed) return;
+    try {
+      await _bloodRequestService.closeBloodRequest(request.id);
+      _snack('تم إغلاق النداء', AppColors.teal);
+    } catch (error) {
+      _snack('تعذر إغلاق النداء: $error', AppColors.coral);
+    }
+  }
+
+  Future<void> _deleteBloodRequest(BloodRequestModel request) async {
+    final confirmed = await _confirmBloodRequestAction(
+      'حذف النداء',
+      'سيتم حذف النداء نهائيًا من طلباتك. هل تريد المتابعة؟',
+    );
+    if (!confirmed) return;
+    try {
+      await _bloodRequestService.deleteBloodRequest(request.id);
+      _snack('تم حذف النداء', AppColors.teal);
+    } catch (error) {
+      _snack('تعذر حذف النداء: $error', AppColors.coral);
+    }
+  }
+
+  Widget _bookingMessage(String message) => Container(
+    padding: const EdgeInsets.all(15),
+    decoration: _cardDeco(),
+    child: Text(
+      message,
+      textAlign: TextAlign.center,
+      style: TextStyle(color: AppColors.inkMute, fontSize: 13),
+    ),
+  );
+
+  Widget _bookingCard(HospitalBookingModel booking) {
+    final active = booking.isActive;
+    final remaining = booking.expiresAt.difference(DateTime.now());
+    final remainingText = remaining.inHours >= 24
+        ? 'متبقي ${remaining.inHours ~/ 24} يوم و${remaining.inHours % 24} ساعة'
+        : remaining.inHours > 0
+        ? 'متبقي ${remaining.inHours} ساعة'
+        : 'متبقي أقل من ساعة';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: _cardDeco(),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: active ? AppColors.tealSoft : AppColors.subtle2,
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Icon(
+              Icons.local_hospital_outlined,
+              color: active ? AppColors.teal : AppColors.inkMute,
+            ),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  booking.hospitalName,
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13.5,
+                  ),
+                ),
+                if (booking.city.isNotEmpty || booking.address.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    [
+                      booking.address,
+                      booking.city,
+                    ].where((part) => part.isNotEmpty).join('، '),
+                    style: TextStyle(color: AppColors.inkMute, fontSize: 12),
+                  ),
+                ],
+                const SizedBox(height: 6),
+                Text(
+                  active
+                      ? '$remainingText — ينتهي ${_bookingDate(booking.expiresAt)}'
+                      : 'انتهى التأكيد، يمكنك الحجز مرة أخرى',
+                  style: TextStyle(
+                    color: active ? AppColors.tealDeep : AppColors.inkMute,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (active)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: () => _cancelHospitalBooking(booking),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.coral,
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                      ),
+                      icon: const Icon(Icons.event_busy_outlined, size: 17),
+                      label: const Text('إلغاء الحجز'),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          _badge(
+            active ? 'ساري' : 'انتهى',
+            active ? AppColors.tealDeep : AppColors.inkMute,
+            active ? AppColors.tealSoft : AppColors.subtle2,
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _bookingDate(DateTime date) {
+    final local = date.toLocal();
+    final hour = local.hour.toString().padLeft(2, '0');
+    final minute = local.minute.toString().padLeft(2, '0');
+    return '${local.day}/${local.month} $hour:$minute';
+  }
+
+  Future<void> _cancelHospitalBooking(HospitalBookingModel booking) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('إلغاء الحجز'),
+        content: Text('هل تريد إلغاء حجزك في ${booking.hospitalName}؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('رجوع'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.coral),
+            child: const Text('إلغاء الحجز'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await _bookingService.cancelBooking(booking.hospitalId);
+      _snack('تم إلغاء الحجز بنجاح', AppColors.teal);
+    } catch (error) {
+      _snack('تعذر إلغاء الحجز: $error', AppColors.coral);
+    }
   }
 
   // ───── الهيدر: أفاتار بالحروف + الاسم + شارة الدور + فصيلة الدم ─────

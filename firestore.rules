@@ -2,6 +2,18 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function userCountPath() {
+      return /databases/$(database)/documents/public_stats/user_count;
+    }
+
+    function counterIncreasedByOne() {
+      let newCount = getAfter(userCountPath()).data.count;
+      return newCount is int
+        && newCount == (exists(userCountPath())
+          ? get(userCountPath()).data.count + 1
+          : 1);
+    }
+
     function ownsUserDocument(userId) {
       return request.auth != null && request.auth.uid == userId;
     }
@@ -14,13 +26,16 @@ service cloud.firestore {
           'phone',
           'email',
           'role',
-          'createdAt'
+          'createdAt',
+          'countedForStats'
         ])
         && request.resource.data.uid == userId
         && request.resource.data.name is string
         && request.resource.data.phone is string
         && request.resource.data.email == request.auth.token.email
-        && request.resource.data.role == null;
+        && request.resource.data.role == null
+        && request.resource.data.countedForStats == true
+        && counterIncreasedByOne();
 
       allow read: if ownsUserDocument(userId);
 
@@ -29,14 +44,211 @@ service cloud.firestore {
         && request.resource.data.role == resource.data.role
         && request.resource.data.name is string
         && request.resource.data.phone is string
-        && request.resource.data.city is string
-        && request.resource.data.bloodType is string
+        && (!('city' in request.resource.data) || request.resource.data.city is string)
+        && (!('bloodType' in request.resource.data) || request.resource.data.bloodType is string)
         && (!('lastDonationDate' in request.resource.data)
           || request.resource.data.lastDonationDate is timestamp)
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['name', 'phone', 'city', 'bloodType', 'lastDonationDate']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'phone', 'city', 'bloodType', 'lastDonationDate', 'countedForStats'
+        ])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['countedForStats'])
+          || (resource.data.countedForStats != true
+            && request.resource.data.countedForStats == true
+            && counterIncreasedByOne()));
 
       allow delete: if false;
+
+      match /hospital_bookings/{hospitalId} {
+        function validBooking() {
+          return request.resource.data.keys().hasOnly([
+              'hospitalId', 'hospitalName', 'city', 'address', 'confirmedAt', 'expiresAt'
+            ])
+            && request.resource.data.hospitalId == hospitalId
+            && request.resource.data.hospitalName is string
+            && request.resource.data.city is string
+            && request.resource.data.address is string
+            && request.resource.data.confirmedAt is timestamp
+            && request.resource.data.confirmedAt <= request.time
+            && request.resource.data.expiresAt is timestamp
+            && request.resource.data.expiresAt > request.time
+            && request.resource.data.expiresAt > request.resource.data.confirmedAt
+            && request.resource.data.expiresAt <= request.resource.data.confirmedAt + duration.value(2, 'd');
+        }
+
+        allow read: if ownsUserDocument(userId);
+        allow create: if ownsUserDocument(userId) && validBooking();
+        allow update: if ownsUserDocument(userId)
+          && resource.data.expiresAt <= request.time
+          && validBooking();
+        allow delete: if ownsUserDocument(userId);
+      }
+    }
+
+    match /blood_requests/{requestId} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly([
+          'id',
+          'patientName',
+          'bloodType',
+          'unitsNeeded',
+          'hospitalName',
+          'city',
+          'urgencyLevel',
+          'status',
+          'contactPhone',
+          'shareContact',
+          'requesterId',
+          'notes',
+          'createdAt'
+        ])
+        && request.resource.data.requesterId == request.auth.uid
+        && request.resource.data.id == requestId
+        && request.resource.data.patientName is string
+        && request.resource.data.bloodType in ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
+        && request.resource.data.unitsNeeded is int
+        && request.resource.data.unitsNeeded > 0
+        && request.resource.data.hospitalName is string
+        && request.resource.data.city is string
+        && request.resource.data.urgencyLevel in ['critical', 'urgent', 'normal']
+        && request.resource.data.status == 'pending'
+        && request.resource.data.contactPhone is string
+        && request.resource.data.shareContact is bool
+        && request.resource.data.createdAt is timestamp
+        && existsAfter(/databases/$(database)/documents/emergency_feed/$(requestId))
+        && getAfter(/databases/$(database)/documents/emergency_feed/$(requestId)).data.bloodType == request.resource.data.bloodType
+        && getAfter(/databases/$(database)/documents/emergency_feed/$(requestId)).data.units == request.resource.data.unitsNeeded
+        && getAfter(/databases/$(database)/documents/emergency_feed/$(requestId)).data.hospitalName == request.resource.data.hospitalName
+        && getAfter(/databases/$(database)/documents/emergency_feed/$(requestId)).data.location == request.resource.data.city
+        && getAfter(/databases/$(database)/documents/emergency_feed/$(requestId)).data.priority == (request.resource.data.urgencyLevel == 'critical'
+          ? 'urgent'
+          : request.resource.data.urgencyLevel)
+        && getAfter(/databases/$(database)/documents/emergency_feed/$(requestId)).data.status == request.resource.data.status
+        && getAfter(/databases/$(database)/documents/emergency_feed/$(requestId)).data.createdAt == request.resource.data.createdAt
+        && (request.resource.data.shareContact == true
+          ? getAfter(/databases/$(database)/documents/emergency_feed/$(requestId)).data.contactName == request.resource.data.patientName
+            && getAfter(/databases/$(database)/documents/emergency_feed/$(requestId)).data.contactPhone == request.resource.data.contactPhone
+          : !('contactName' in getAfter(/databases/$(database)/documents/emergency_feed/$(requestId)).data)
+            && !('contactPhone' in getAfter(/databases/$(database)/documents/emergency_feed/$(requestId)).data));
+
+      allow read: if request.auth != null
+        && resource.data.requesterId == request.auth.uid;
+
+      allow update: if request.auth != null
+        && resource.data.requesterId == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'id', 'patientName', 'bloodType', 'unitsNeeded', 'hospitalName', 'city',
+          'urgencyLevel', 'status', 'contactPhone', 'shareContact', 'requesterId',
+          'notes', 'createdAt'
+        ])
+        && request.resource.data.id == requestId
+        && request.resource.data.requesterId == resource.data.requesterId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.patientName is string
+        && request.resource.data.bloodType in ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
+        && request.resource.data.unitsNeeded is int
+        && request.resource.data.unitsNeeded > 0
+        && request.resource.data.hospitalName is string
+        && request.resource.data.city is string
+        && request.resource.data.urgencyLevel in ['critical', 'urgent', 'normal']
+        && (request.resource.data.status == resource.data.status
+          || request.resource.data.status in ['pending', 'cancelled'])
+        && request.resource.data.contactPhone is string
+        && request.resource.data.shareContact is bool
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'patientName', 'bloodType', 'unitsNeeded', 'hospitalName', 'city',
+          'urgencyLevel', 'status', 'contactPhone', 'shareContact', 'notes'
+        ])
+        && existsAfter(/databases/$(database)/documents/emergency_feed/$(requestId))
+        && getAfter(/databases/$(database)/documents/emergency_feed/$(requestId)).data.bloodType == request.resource.data.bloodType
+        && getAfter(/databases/$(database)/documents/emergency_feed/$(requestId)).data.units == request.resource.data.unitsNeeded
+        && getAfter(/databases/$(database)/documents/emergency_feed/$(requestId)).data.hospitalName == request.resource.data.hospitalName
+        && getAfter(/databases/$(database)/documents/emergency_feed/$(requestId)).data.location == request.resource.data.city
+        && getAfter(/databases/$(database)/documents/emergency_feed/$(requestId)).data.priority == (request.resource.data.urgencyLevel == 'critical'
+          ? 'urgent'
+          : request.resource.data.urgencyLevel)
+        && getAfter(/databases/$(database)/documents/emergency_feed/$(requestId)).data.status == request.resource.data.status
+        && getAfter(/databases/$(database)/documents/emergency_feed/$(requestId)).data.createdAt == request.resource.data.createdAt
+        && (request.resource.data.shareContact == true
+          ? getAfter(/databases/$(database)/documents/emergency_feed/$(requestId)).data.contactName == request.resource.data.patientName
+            && getAfter(/databases/$(database)/documents/emergency_feed/$(requestId)).data.contactPhone == request.resource.data.contactPhone
+          : !('contactName' in getAfter(/databases/$(database)/documents/emergency_feed/$(requestId)).data)
+            && !('contactPhone' in getAfter(/databases/$(database)/documents/emergency_feed/$(requestId)).data));
+
+      allow delete: if request.auth != null
+        && resource.data.requesterId == request.auth.uid
+        && !existsAfter(/databases/$(database)/documents/emergency_feed/$(requestId));
+    }
+
+    // Contact information is projected only when the requester explicitly consents.
+    match /emergency_feed/{requestId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly([
+          'bloodType', 'units', 'hospitalName', 'location', 'priority', 'status', 'createdAt', 'contactName', 'contactPhone', 'notes'
+        ])
+        && existsAfter(/databases/$(database)/documents/blood_requests/$(requestId))
+        && getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.requesterId == request.auth.uid
+        && request.resource.data.bloodType == getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.bloodType
+        && request.resource.data.units == getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.unitsNeeded
+        && request.resource.data.hospitalName == getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.hospitalName
+        && request.resource.data.location == getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.city
+        && request.resource.data.priority == (getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.urgencyLevel == 'critical'
+          ? 'urgent'
+          : getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.urgencyLevel)
+        && request.resource.data.status == getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.status
+        && request.resource.data.createdAt == getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.createdAt
+        && request.resource.data.get('notes', '') == getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.get('notes', '')
+        && (getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.shareContact == true
+          ? request.resource.data.contactName == getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.patientName
+            && request.resource.data.contactPhone == getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.contactPhone
+          : !('contactName' in request.resource.data) && !('contactPhone' in request.resource.data));
+      allow update: if request.auth != null
+        && exists(/databases/$(database)/documents/blood_requests/$(requestId))
+        && get(/databases/$(database)/documents/blood_requests/$(requestId)).data.requesterId == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'bloodType', 'units', 'hospitalName', 'location', 'priority', 'status',
+          'createdAt', 'contactName', 'contactPhone', 'notes'
+        ])
+        && request.resource.data.bloodType == getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.bloodType
+        && request.resource.data.units == getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.unitsNeeded
+        && request.resource.data.hospitalName == getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.hospitalName
+        && request.resource.data.location == getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.city
+        && request.resource.data.priority == (getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.urgencyLevel == 'critical'
+          ? 'urgent'
+          : getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.urgencyLevel)
+        && request.resource.data.status == getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.status
+        && request.resource.data.createdAt == getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.createdAt
+        && request.resource.data.get('notes', '') == getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.get('notes', '')
+        && (getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.shareContact == true
+          ? request.resource.data.contactName == getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.patientName
+            && request.resource.data.contactPhone == getAfter(/databases/$(database)/documents/blood_requests/$(requestId)).data.contactPhone
+          : !('contactName' in request.resource.data) && !('contactPhone' in request.resource.data));
+
+      allow delete: if request.auth != null
+        && exists(/databases/$(database)/documents/blood_requests/$(requestId))
+        && get(/databases/$(database)/documents/blood_requests/$(requestId)).data.requesterId == request.auth.uid
+        && !existsAfter(/databases/$(database)/documents/blood_requests/$(requestId));
+    }
+
+    match /public_stats/{statsId} {
+      allow get: if request.auth != null && statsId == 'user_count';
+      allow list, delete: if false;
+
+      allow create: if request.auth != null
+        && statsId == 'user_count'
+        && request.resource.data.keys().hasOnly(['count'])
+        && request.resource.data.count == 1
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.countedForStats == true;
+
+      allow update: if request.auth != null
+        && statsId == 'user_count'
+        && request.resource.data.keys().hasOnly(['count'])
+        && request.resource.data.count == resource.data.count + 1
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+        && (!exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.countedForStats != true)
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.countedForStats == true;
     }
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app_settings.dart';
 import '../strings/app_strings.dart';
 import '../theme/app_colors.dart';
 
@@ -21,7 +22,15 @@ class AppBottomNavigationBar extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: AppSettings.instance,
+    builder: (context, _) {
+      AppColors.applyMode(AppSettings.instance.isDark);
+      return _buildNavigationBar(context);
+    },
+  );
+
+  Widget _buildNavigationBar(BuildContext context) {
     return SafeArea(
       top: false,
       child: Container(

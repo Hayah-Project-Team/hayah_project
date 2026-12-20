@@ -10,8 +10,15 @@ import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   final String? initialEmail;
+  final String? initialPassword;
+  final bool showLogoutSuccess;
 
-  const LoginScreen({super.key, this.initialEmail});
+  const LoginScreen({
+    super.key,
+    this.initialEmail,
+    this.initialPassword,
+    this.showLogoutSuccess = false,
+  });
 
   static const routeName = '/login';
 
@@ -34,7 +41,18 @@ class _LoginScreenState extends State<LoginScreen> {
   void initState() {
     super.initState();
     _emailController.text = widget.initialEmail ?? '';
+    _passwordController.text = widget.initialPassword ?? '';
     _loadRememberMe();
+    if (widget.showLogoutSuccess) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          AppToast.success(
+            context,
+            AppStrings.t('تم تسجيل الخروج بنجاح'),
+          );
+        }
+      });
+    }
   }
 
   Future<void> _loadRememberMe() async {

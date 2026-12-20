@@ -1,15 +1,22 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../core/app_settings.dart';
 import '../core/strings/app_strings.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/app_toast.dart';
 import '../core/widgets/app_top_bar.dart';
 import '../core/widgets/app_bottom_navigation_bar.dart';
+import '../models/emergency_request_model.dart';
 import '../models/user_model.dart';
-import '../services/donor_service.dart';
+import '../services/emergency_feed_service.dart';
 import '../services/user_service.dart';
-import 'eligibility_screen.dart';
+import '../services/user_count_service.dart';
+import '../services/emergency_notification_read_service.dart';
+import 'donation_choice_screen.dart';
+import 'emergency_feed_screen.dart';
+import 'notifications_screen.dart';
+import 'patient_request_screen.dart';
 
 /// Screen 4: Home. Main donor / patient options, urgent alert and network stats.
 class HomeScreen extends StatefulWidget {
@@ -25,9 +32,13 @@ class _HomeScreenState extends State<HomeScreen>
     with SingleTickerProviderStateMixin {
   // ألوان الديزاين
 
-  final _donorService = DonorService();
   final _userService = UserService();
-  late final Future<int> _donorsCount = _donorService.countAvailableDonors();
+  final _emergencyFeedService = EmergencyFeedService();
+  late final Stream<List<EmergencyRequestModel>> _activeEmergencies =
+      _emergencyFeedService.watchActiveRequests();
+  late final Future<int> _donorsCount = UserCountService().countUsers();
+  final _notificationReadService = EmergencyNotificationReadService();
+  Set<String> _readNotificationIds = {};
 
   // أنيميشن الديزاين: النقطة النابضة على زرار الإشعارات، وحركة سرينة الاستغاثة.
   late final AnimationController _motion;
@@ -41,6 +52,7 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   void initState() {
     super.initState();
+    _loadReadNotifications();
     _motion = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1200),
@@ -65,6 +77,11 @@ class _HomeScreenState extends State<HomeScreen>
     ]).animate(_motion);
   }
 
+  Future<void> _loadReadNotifications() async {
+    final ids = await _notificationReadService.loadReadIds();
+    if (mounted) setState(() => _readNotificationIds = ids);
+  }
+
   @override
   void dispose() {
     _motion.dispose();
@@ -85,66 +102,65 @@ class _HomeScreenState extends State<HomeScreen>
   Widget build(BuildContext context) {
     final uid = _uid;
     return Scaffold(
-        backgroundColor: AppColors.app,
-        appBar: const AppTopBar(),
-        bottomNavigationBar: const AppBottomNavigationBar(
-          selectedTab: AppBottomTab.home,
+      backgroundColor: AppColors.app,
+      appBar: const AppTopBar(),
+      bottomNavigationBar: const AppBottomNavigationBar(
+        selectedTab: AppBottomTab.home,
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            StreamBuilder<UserModel?>(
+              stream: uid == null
+                  ? const Stream.empty()
+                  : _userService.watchUser(uid),
+              builder: (context, snap) => _header(snap.data),
+            ),
+            const SizedBox(height: 14),
+            _alertTicker(),
+            const SizedBox(height: 18),
+            Tr(
+              'ماذا تريد أن تفعل اليوم؟',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: AppColors.ink,
+              ),
+            ),
+            const SizedBox(height: 10),
+            _optionCard(
+              badge: 'أنا متبرع',
+              title: 'أرغب في التبرع بالدم',
+              subtitle:
+                  'افحص أهليتك المبدئية واعرض أقرب المستشفيات ومواعيد بنك الدم.',
+              icon: Icons.volunteer_activism,
+              accent: AppColors.teal,
+              accentLight: AppColors.tealSoft,
+              hovered: _hoveredCard == 0,
+              onHover: (value) => _setHover(0, value),
+              onTap: () => Navigator.of(
+                context,
+              ).pushNamed(DonationChoiceScreen.routeName),
+            ),
+            const SizedBox(height: 12),
+            _optionCard(
+              badge: 'أنا مريض / مرافق',
+              title: 'أحتاج إلى دم (طلب طوارئ)',
+              subtitle:
+                  'أرسل نداء طوارئ فوري ليصل لجميع المستشفيات وبنوك الدم القريبة.',
+              icon: Icons.monitor_heart,
+              accent: AppColors.coral,
+              accentLight: AppColors.coralSoft,
+              hovered: _hoveredCard == 1,
+              onHover: (value) => _setHover(1, value),
+              onTap: () => _soon(PatientRequestScreen.routeName),
+            ),
+            const SizedBox(height: 18),
+            _statsCard(),
+          ],
         ),
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            children: [
-              StreamBuilder<UserModel?>(
-                stream: uid == null
-                    ? const Stream.empty()
-                    : _userService.watchUser(uid),
-                builder: (context, snap) => _header(snap.data),
-              ),
-              const SizedBox(height: 14),
-              _alertTicker(),
-              const SizedBox(height: 18),
-              Tr(
-                'ماذا تريد أن تفعل اليوم؟',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.ink,
-                ),
-              ),
-              const SizedBox(height: 10),
-              _optionCard(
-                badge: 'أنا متبرع',
-                title: 'أرغب في التبرع بالدم',
-                subtitle:
-                    'افحص أهليتك المبدئية واعرض أقرب المستشفيات ومواعيد بنك الدم.',
-                icon: Icons.volunteer_activism,
-                accent: AppColors.teal,
-                accentLight: AppColors.tealSoft,
-                hovered: _hoveredCard == 0,
-                onHover: (value) => _setHover(0, value),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const EligibilityScreen()),
-                ),
-              ),
-              const SizedBox(height: 12),
-              _optionCard(
-                badge: 'أنا مريض / مرافق',
-                title: 'أحتاج إلى دم (طلب طوارئ)',
-                subtitle:
-                    'أرسل نداء طوارئ فوري ليصل لجميع المستشفيات وبنوك الدم القريبة.',
-                icon: Icons.monitor_heart,
-                accent: AppColors.coral,
-                accentLight: AppColors.coralSoft,
-                hovered: _hoveredCard == 1,
-                onHover: (value) => _setHover(1, value),
-                onTap: () => _soon('/patient_request'),
-              ),
-              const SizedBox(height: 18),
-              _statsCard(),
-            ],
-          ),
-        ),
+      ),
     );
   }
 
@@ -209,7 +225,9 @@ class _HomeScreenState extends State<HomeScreen>
                   decoration: BoxDecoration(
                     color: AppColors.tealSoft,
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.teal.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: AppColors.teal.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Tr(
                     _initials(name),
@@ -256,71 +274,87 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  Widget _bellButton() => Stack(
-    clipBehavior: Clip.none,
-    children: [
-      InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => _soon('/notifications'),
-        onHover: (value) => setState(() => _bellHovered = value),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.all(9),
-          decoration: BoxDecoration(
-            color: _bellHovered
-                ? const Color(0xFFE2E8F0)
-                : AppColors.subtle2,
+  Widget _bellButton() => StreamBuilder<List<EmergencyRequestModel>>(
+    stream: _activeEmergencies,
+    builder: (context, snapshot) {
+      final hasNewEmergencies = snapshot.data?.any(
+            (request) => !_readNotificationIds.contains(request.id),
+          ) ?? false;
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          InkWell(
             borderRadius: BorderRadius.circular(12),
+            onTap: () async {
+              await Navigator.of(context).pushNamed(NotificationsScreen.routeName);
+              await _loadReadNotifications();
+            },
+            onHover: (value) => setState(() => _bellHovered = value),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(
+                color: _bellHovered
+                    ? const Color(0xFFE2E8F0)
+                    : AppColors.subtle2,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                Icons.notifications_none,
+                size: 20,
+                color: AppColors.ink,
+              ),
+            ),
           ),
-          child: Icon(Icons.notifications_none, size: 20, color: AppColors.ink),
-        ),
-      ),
-      Positioned(
-        top: -1,
-        right: -1,
-        child: SizedBox(
-          width: 10,
-          height: 10,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              // الحلقة النابضة زي animate-ping في الديزاين.
-              AnimatedBuilder(
-                animation: _ping,
-                builder: (_, _) => Opacity(
-                  opacity: (1 - _ping.value).clamp(0.0, 1.0) * 0.7,
-                  child: Transform.scale(
-                    scale: 1 + _ping.value * 1.4,
-                    child: Container(
+          if (hasNewEmergencies)
+            Positioned(
+              top: -1,
+              right: -1,
+              child: SizedBox(
+                width: 10,
+                height: 10,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    // الحلقة النابضة زي animate-ping في الديزاين.
+                    AnimatedBuilder(
+                      animation: _ping,
+                      builder: (_, _) => Opacity(
+                        opacity: (1 - _ping.value).clamp(0.0, 1.0) * 0.7,
+                        child: Transform.scale(
+                          scale: 1 + _ping.value * 1.4,
+                          child: Container(
+                            width: 10,
+                            height: 10,
+                            decoration: BoxDecoration(
+                              color: AppColors.coral,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Container(
                       width: 10,
                       height: 10,
                       decoration: BoxDecoration(
                         color: AppColors.coral,
                         shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 1.5),
                       ),
                     ),
-                  ),
+                  ],
                 ),
               ),
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  color: AppColors.coral,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 1.5),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ],
+            ),
+        ],
+      );
+    },
   );
 
   Widget _alertTicker() => InkWell(
     borderRadius: BorderRadius.circular(16),
-    onTap: () => _soon('/notifications'),
+    onTap: () => Navigator.of(context).pushNamed(EmergencyFeedScreen.routeName),
     child: Ink(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -359,23 +393,45 @@ class _HomeScreenState extends State<HomeScreen>
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Tr(
-                  'استغاثة عاجلة من مستشفى!',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFFFEF9C3),
-                  ),
-                ),
-                SizedBox(height: 2),
-                Tr(
-                  'مطلوب فصيلة O- بحالة حادّة بمستشفى السلام',
-                  style: TextStyle(fontSize: 11, color: Colors.white),
-                ),
-              ],
+            child: StreamBuilder<List<EmergencyRequestModel>>(
+              stream: _emergencyFeedService.watchActiveRequests(),
+              builder: (context, snapshot) {
+                final requests = snapshot.data;
+                final request = requests != null && requests.isNotEmpty
+                    ? requests.first
+                    : null;
+                final alertTitle = request == null
+                    ? AppStrings.t('استغاثة عاجلة من مستشفى!')
+                    : '${AppStrings.t('استغاثة عاجلة من')} ${request.hospitalName}';
+                final alertDetails = request == null
+                    ? AppStrings.t('اضغط لعرض طلبات الطوارئ')
+                    : AppSettings.instance.isArabic
+                    ? 'مطلوب ${request.units} وحدة دم ${request.bloodType}${request.location.isEmpty ? '' : ' في ${request.location}'}'
+                    : '${request.units} ${AppStrings.t(request.units == 1 ? 'وحدة' : 'وحدات')} of ${request.bloodType} blood ${AppStrings.t('مطلوب')}${request.location.isEmpty ? '' : ' ${AppStrings.t('في')} ${request.location}'}';
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      alertTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFFFEF9C3),
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      alertDetails,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, color: Colors.white),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
           const Icon(Icons.chevron_left, size: 18, color: Colors.white),
@@ -509,12 +565,23 @@ class _HomeScreenState extends State<HomeScreen>
             Expanded(
               child: FutureBuilder<int>(
                 future: _donorsCount,
-                builder: (_, s) =>
-                    _stat(s.hasData ? '${s.data}' : '-', 'متبرع نشط', AppColors.teal),
+                builder: (_, s) {
+                  final value = s.hasError
+                      ? Tooltip(
+                          message: '${s.error}',
+                          child: _stat('!', 'حساب مسجل', AppColors.coral),
+                        )
+                      : _stat(
+                          s.hasData ? '${s.data}' : '…',
+                          'حساب مسجل',
+                          AppColors.teal,
+                        );
+                  return value;
+                },
               ),
             ),
             const SizedBox(width: 8),
-            Expanded(child: _stat('48', 'مستشفى شريكة', AppColors.peach)),
+            Expanded(child: _stat('30', 'مستشفى شريكة', AppColors.peach)),
             const SizedBox(width: 8),
             Expanded(child: _stat('890', 'حالة مُنقذة', AppColors.coral)),
           ],

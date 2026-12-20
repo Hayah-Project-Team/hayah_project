@@ -1,10 +1,10 @@
-import 'dart:async'; // Needed for Timer to create the 2-second splash delay.
+import 'dart:async'; // Needed for Timer to create the splash delay.
 import 'package:flutter/material.dart'; // Core Flutter Material UI widgets.
 import '../core/widgets/auth_gate.dart';
 
 /// First screen shown when the app opens.
 /// Displays the "حياة" brand emblem, title, tagline, and a loading spinner
-/// for ~2 seconds before checking whether to open Home or Welcome.
+/// for ~4 seconds before checking whether to open Home or Welcome.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -13,14 +13,14 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
-  // Holds the 2-second timer so we can cancel it safely if needed.
+  // Holds the splash timer so we can cancel it safely if needed.
   Timer? _navTimer;
 
   @override
   void initState() {
     super.initState();
-    // Start a 2-second countdown; when finished, check the current session.
-    _navTimer = Timer(const Duration(seconds: 2), _goToNextScreen);
+    // Keep the branding visible long enough before checking the current session.
+    _navTimer = Timer(const Duration(seconds: 4), _goToNextScreen);
   }
 
   // Navigates from SplashScreen to AuthGate and replaces the route
@@ -91,7 +91,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 ),
               ),
               const Spacer(flex: 2),
-              // Loading spinner shown during the ~2-second splash delay.
+              // Loading spinner shown during the ~4-second splash delay.
               const SizedBox(
                 width: 26,
                 height: 26,

@@ -3,14 +3,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/widgets/app_bottom_navigation_bar.dart';
+import '../core/widgets/app_settings_builder.dart';
 import '../core/strings/app_strings.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/app_toast.dart';
 import '../core/widgets/app_top_bar.dart';
 import '../models/emergency_request_model.dart';
 import '../services/emergency_feed_service.dart';
+import '../services/emergency_notification_read_service.dart';
 import '../services/notification_service.dart';
 import 'home_screen.dart';
+import 'emergency_request_details_sheet.dart';
 
 /// الشاشة 8: نداءات الطوارئ.
 class EmergencyFeedScreen extends StatefulWidget {
@@ -26,6 +29,7 @@ class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
   static const _bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
   final _service = EmergencyFeedService();
+  final _readService = EmergencyNotificationReadService();
   StreamSubscription? _notifSub;
   String? _filter;
   late Stream<List<EmergencyRequestModel>> _stream;
@@ -65,45 +69,53 @@ class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        backgroundColor: AppColors.page,
-        bottomNavigationBar: const AppBottomNavigationBar(
-          selectedTab: AppBottomTab.emergencies,
-        ),
-        appBar: AppTopBar(title: AppStrings.t('نداءات الطوارئ'), showBack: true),
-        body: Column(
-          children: [
-            _buildFilters(),
-            Expanded(
-              child: StreamBuilder<List<EmergencyRequestModel>>(
-                stream: _stream,
-                builder: (context, snap) {
-                  if (snap.hasError) {
-                    return _message(
-                      Icons.lock_outline,
-                      AppStrings.t('تعذر تحميل النداءات. تأكدي من صلاحيات القراءة والاتصال.'),
-                    );
-                  }
-                  if (!snap.hasData) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  final items = snap.data!;
-                  if (items.isEmpty) {
-                    return _message(
-                      Icons.favorite_border,
-                      AppStrings.t('لا توجد نداءات طوارئ حاليًا.'),
-                    );
-                  }
-                  return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-                    itemCount: items.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
-                    itemBuilder: (_, i) => _card(items[i]),
+      backgroundColor: AppColors.page,
+      bottomNavigationBar: const AppBottomNavigationBar(
+        selectedTab: AppBottomTab.emergencies,
+      ),
+      appBar: AppTopBar(
+        title: AppStrings.t('نداءات الطوارئ'),
+        showBack: true,
+        onBack: () => Navigator.of(
+          context,
+        ).pushNamedAndRemoveUntil(HomeScreen.routeName, (_) => false),
+      ),
+      body: Column(
+        children: [
+          _buildFilters(),
+          Expanded(
+            child: StreamBuilder<List<EmergencyRequestModel>>(
+              stream: _stream,
+              builder: (context, snap) {
+                if (snap.hasError) {
+                  return _message(
+                    Icons.lock_outline,
+                    AppStrings.t(
+                      'تعذر تحميل النداءات. تأكدي من صلاحيات القراءة والاتصال.',
+                    ),
                   );
-                },
-              ),
+                }
+                if (!snap.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final items = snap.data!;
+                if (items.isEmpty) {
+                  return _message(
+                    Icons.favorite_border,
+                    AppStrings.t('لا توجد نداءات طوارئ حاليًا.'),
+                  );
+                }
+                return ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+                  itemCount: items.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (_, i) => _card(items[i]),
+                );
+              },
             ),
-          ],
-        ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -150,7 +162,11 @@ class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
             Tr(
               text,
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.inkMute, fontSize: 13, height: 1.5),
+              style: TextStyle(
+                color: AppColors.inkMute,
+                fontSize: 13,
+                height: 1.5,
+              ),
             ),
           ],
         ),
@@ -171,9 +187,25 @@ class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
     }
   }
 
+  Future<void> _openRequestDetails(EmergencyRequestModel request) async {
+    await _readService.markRead([request.id]);
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => AppSettingsBuilder(
+        builder: (_) => EmergencyRequestDetailsSheet(request: request),
+      ),
+    );
+  }
+
   Widget _card(EmergencyRequestModel r) {
     final urgent = r.priority == 'urgent';
-    return Container(
+    return InkWell(
+      borderRadius: BorderRadius.circular(19),
+      onTap: () => _openRequestDetails(r),
+      child: Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: AppColors.card,
@@ -238,11 +270,8 @@ class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
           if (r.hospitalName.isNotEmpty)
             _info(Icons.local_hospital_outlined, r.hospitalName),
           if (r.location.isNotEmpty) _info(Icons.place_outlined, r.location),
-          if (r.contactPhone != null && r.contactPhone!.isNotEmpty)
-            _info(Icons.phone_outlined, r.contactPhone!),
-          if (r.notes != null && r.notes!.isNotEmpty)
-            _info(Icons.notes_outlined, r.notes!),
         ],
+      ),
       ),
     );
   }
@@ -258,7 +287,11 @@ class _EmergencyFeedScreenState extends State<EmergencyFeedScreen> {
           Expanded(
             child: Tr(
               text,
-              style: TextStyle(color: AppColors.ink, fontSize: 12.5, height: 1.4),
+              style: TextStyle(
+                color: AppColors.ink,
+                fontSize: 12.5,
+                height: 1.4,
+              ),
             ),
           ),
         ],

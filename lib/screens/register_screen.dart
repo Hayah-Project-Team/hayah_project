@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 
 import '../core/strings/app_strings.dart';
 import '../core/theme/app_colors.dart';
+import '../core/widgets/app_settings_builder.dart';
 import '../core/widgets/app_toast.dart';
 import '../core/widgets/app_top_bar.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
 import '../services/user_service.dart';
-import 'home_screen.dart';
 import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -99,10 +99,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
       AppToast.success(context, AppStrings.t('تم إنشاء الحساب وحفظ بياناتك'));
 
       if (!mounted) return;
+      await _auth.logout();
+      if (!mounted) return;
 
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        MaterialPageRoute(
+          builder: (_) => AppSettingsBuilder(
+            builder: (_) => LoginScreen(
+              initialEmail: _email.text.trim(),
+              initialPassword: _password.text,
+            ),
+          ),
+        ),
         (route) => false,
       );
     } on FirebaseAuthException catch (e) {

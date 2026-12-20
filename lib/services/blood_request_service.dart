@@ -6,10 +6,10 @@ class BloodRequestService {
   final String _collectionName = 'blood_requests';
 
   BloodRequestService({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
+    : _firestore = firestore ?? FirebaseFirestore.instance;
 
-  get _requestsCollection => _firestore.collection(_collectionName);
-      
+  CollectionReference<Map<String, dynamic>> get _requestsCollection =>
+      _firestore.collection(_collectionName);
 
   /// إنشاء طلب دم جديد وإرجاع المعرف المُنشأ
   Future<String> createBloodRequest(BloodRequestModel request) async {
@@ -20,8 +20,69 @@ class BloodRequestService {
       createdAt: request.createdAt,
     );
 
-    await docRef.set(requestWithId.toMap());
+    final privateData = requestWithId.toMap();
+    final publicData = _publicProjection(requestWithId);
+
+    final batch = _firestore.batch();
+    batch.set(docRef, privateData);
+    batch.set(
+      _firestore.collection('emergency_feed').doc(docRef.id),
+      publicData,
+    );
+    await batch.commit();
     return docRef.id;
+  }
+
+  Map<String, dynamic> _publicProjection(
+    BloodRequestModel request, {
+    bool forUpdate = false,
+  }) => {
+    'bloodType': request.bloodType,
+    'units': request.unitsNeeded,
+    'hospitalName': request.hospitalName,
+    'location': request.city,
+    'priority': request.urgencyLevel == 'critical'
+        ? 'urgent'
+        : request.urgencyLevel,
+    'status': request.status,
+    'createdAt': Timestamp.fromDate(request.createdAt),
+    if (request.notes?.trim().isNotEmpty == true) 'notes': request.notes!.trim(),
+    if (forUpdate && request.notes?.trim().isNotEmpty != true)
+      'notes': FieldValue.delete(),
+    if (request.shareContact) ...{
+      'contactName': request.patientName,
+      'contactPhone': request.contactPhone,
+    } else if (forUpdate) ...{
+      'contactName': FieldValue.delete(),
+      'contactPhone': FieldValue.delete(),
+    },
+  };
+
+  Future<void> updateBloodRequest(BloodRequestModel request) async {
+    if (request.id.isEmpty || request.requesterId == null) {
+      throw ArgumentError('طلب الدم غير صالح للتعديل');
+    }
+    final privateData = request.toMap();
+    privateData['notes'] = request.notes?.trim().isNotEmpty == true
+        ? request.notes!.trim()
+        : FieldValue.delete();
+    final batch = _firestore.batch();
+    batch.update(_requestsCollection.doc(request.id), privateData);
+    batch.update(
+      _firestore.collection('emergency_feed').doc(request.id),
+      _publicProjection(request, forUpdate: true),
+    );
+    await batch.commit();
+  }
+
+  Future<void> closeBloodRequest(String requestId) async {
+    final ref = _requestsCollection.doc(requestId);
+    final snapshot = await ref.get();
+    final data = snapshot.data();
+    if (data == null) throw StateError('طلب الدم غير موجود');
+    final request = BloodRequestModel.fromMap(data, documentId: snapshot.id)
+        .copyWith(status: 'cancelled');
+    await updateBloodRequest(request);
   }
 
   /// متابعة جميع طلبات الدم لحظياً مرتبة من الأحدث للأقدم
@@ -32,10 +93,8 @@ class BloodRequestService {
         .map(
           (snapshot) => snapshot.docs
               .map(
-                (doc) => BloodRequestModel.fromMap(
-                  doc.data(),
-                  documentId: doc.id,
-                ),
+                (doc) =>
+                    BloodRequestModel.fromMap(doc.data(), documentId: doc.id),
               )
               .toList(),
         );
@@ -52,14 +111,10 @@ class BloodRequestService {
         .map(
           (snapshot) => snapshot.docs
               .map(
-                (doc) => BloodRequestModel.fromMap(
-                  doc.data(),
-                  documentId: doc.id,
-                ),
+                (doc) =>
+                    BloodRequestModel.fromMap(doc.data(), documentId: doc.id),
               )
-              .where(
-                (request) => !onlyPending || request.status == 'pending',
-              )
+              .where((request) => !onlyPending || request.status == 'pending')
               .toList(),
         );
   }
@@ -74,15 +129,8 @@ class BloodRequestService {
         .get();
 
     return snapshot.docs
-        .map(
-          (doc) => BloodRequestModel.fromMap(
-            doc.data(),
-            documentId: doc.id,
-          ),
-        )
-        .where(
-          (request) => !onlyPending || request.status == 'pending',
-        )
+        .map((doc) => BloodRequestModel.fromMap(doc.data(), documentId: doc.id))
+        .where((request) => !onlyPending || request.status == 'pending')
         .toList();
   }
 
@@ -90,17 +138,20 @@ class BloodRequestService {
   Stream<List<BloodRequestModel>> watchRequestsByRequester(String requesterId) {
     return _requestsCollection
         .where('requesterId', isEqualTo: requesterId)
-        .orderBy('createdAt', descending: true)
         .snapshots()
         .map(
-          (snapshot) => snapshot.docs
-              .map(
-                (doc) => BloodRequestModel.fromMap(
-                  doc.data(),
-                  documentId: doc.id,
-                ),
-              )
-              .toList(),
+          (snapshot) {
+            final requests = snapshot.docs
+                .map(
+                  (doc) => BloodRequestModel.fromMap(
+                    doc.data(),
+                    documentId: doc.id,
+                  ),
+                )
+                .toList();
+            requests.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+            return requests;
+          },
         );
   }
 
@@ -114,6 +165,9 @@ class BloodRequestService {
 
   /// حذف طلب دم حسب المعرف
   Future<void> deleteBloodRequest(String requestId) async {
-    await _requestsCollection.doc(requestId).delete();
+    final batch = _firestore.batch();
+    batch.delete(_requestsCollection.doc(requestId));
+    batch.delete(_firestore.collection('emergency_feed').doc(requestId));
+    await batch.commit();
   }
 }

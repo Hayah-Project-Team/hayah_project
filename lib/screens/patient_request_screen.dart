@@ -1,19 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:hayah_project/core/theme/app_colors.dart';
+import 'package:hayah_project/core/widgets/app_toast.dart';
 import 'package:hayah_project/models/blood_request_model.dart';
+import 'package:hayah_project/models/hospital_model.dart';
 import 'package:hayah_project/services/blood_request_service.dart';
-
-class _FacilityOption {
-  final String name;
-  final String city;
-
-  const _FacilityOption({
-    required this.name,
-    required this.city,
-  });
-}
+import 'package:hayah_project/services/hospitals_data.dart';
 
 class PatientRequestScreen extends StatefulWidget {
+  static const routeName = '/patient_request';
+
   final BloodRequestService? requestService;
   final String? requesterId;
 
@@ -28,10 +24,20 @@ class PatientRequestScreen extends StatefulWidget {
 }
 
 class _PatientRequestScreenState extends State<PatientRequestScreen> {
+  static const _otherHospital = HospitalModel(
+    id: 'other',
+    name: 'أخرى',
+    city: '',
+    address: '',
+    phone: '',
+    distanceText: '',
+    workingHours: '',
+    statusLabel: '',
+  );
+
   final _formKey = GlobalKey<FormState>();
 
   final _patientNameController = TextEditingController();
-  final _hospitalNameController = TextEditingController();
   final _cityController = TextEditingController();
   final _contactPhoneController = TextEditingController();
   final _unitsController = TextEditingController(text: '1');
@@ -50,24 +56,13 @@ class _PatientRequestScreenState extends State<PatientRequestScreen> {
     'O-',
   ];
 
-  static const List<String> _urgencyLevels = [
-    'critical',
-    'urgent',
-    'normal',
-  ];
-
-  static const List<_FacilityOption> _facilities = [
-    _FacilityOption(name: 'مستشفى سموحة الجامعي', city: 'الإسكندرية'),
-    _FacilityOption(name: 'مستشفى الشاطبي الجامعي', city: 'الإسكندرية'),
-    _FacilityOption(name: 'بنك الدم الإقليمي بالإسكندرية', city: 'الإسكندرية'),
-    _FacilityOption(name: 'مستشفى قصر العيني', city: 'القاهرة'),
-    _FacilityOption(name: 'بنك الدم القومي', city: 'الجيزة'),
-  ];
+  static const List<String> _urgencyLevels = ['critical', 'urgent', 'normal'];
 
   String _selectedBloodType = 'O+';
   String _selectedUrgency = 'urgent';
-  String? _selectedFacilityName;
+  HospitalModel? _selectedHospital;
   bool _isSubmitting = false;
+  bool _shareContact = false;
 
   @override
   void initState() {
@@ -78,7 +73,6 @@ class _PatientRequestScreenState extends State<PatientRequestScreen> {
   @override
   void dispose() {
     _patientNameController.dispose();
-    _hospitalNameController.dispose();
     _cityController.dispose();
     _contactPhoneController.dispose();
     _unitsController.dispose();
@@ -97,14 +91,11 @@ class _PatientRequestScreenState extends State<PatientRequestScreen> {
     }
   }
 
-  void _onFacilitySelected(_FacilityOption? option) {
+  void _onFacilitySelected(HospitalModel? hospital) {
     setState(() {
-      _selectedFacilityName = option?.name;
-      if (option != null) {
-        _hospitalNameController.text = option.name;
-        if (option.city.isNotEmpty) {
-          _cityController.text = option.city;
-        }
+      _selectedHospital = hospital;
+      if (hospital != null) {
+        _cityController.text = hospital.city;
       }
     });
   }
@@ -112,6 +103,13 @@ class _PatientRequestScreenState extends State<PatientRequestScreen> {
   Future<void> _submitRequest() async {
     final form = _formKey.currentState;
     if (form == null || !form.validate()) return;
+
+    final requesterId =
+        widget.requesterId ?? FirebaseAuth.instance.currentUser?.uid;
+    if (requesterId == null) {
+      AppToast.warning(context, 'سجّل الدخول أولاً لإرسال طلب الدم');
+      return;
+    }
 
     final units = int.tryParse(_unitsController.text.trim()) ?? 1;
 
@@ -123,12 +121,13 @@ class _PatientRequestScreenState extends State<PatientRequestScreen> {
         patientName: _patientNameController.text.trim(),
         bloodType: _selectedBloodType,
         unitsNeeded: units < 1 ? 1 : units,
-        hospitalName: _hospitalNameController.text.trim(),
+        hospitalName: _selectedHospital!.name,
         city: _cityController.text.trim(),
         urgencyLevel: _selectedUrgency,
         status: 'pending',
         contactPhone: _contactPhoneController.text.trim(),
-        requesterId: widget.requesterId,
+        shareContact: _shareContact,
+        requesterId: requesterId,
         notes: _notesController.text.trim().isEmpty
             ? null
             : _notesController.text.trim(),
@@ -138,21 +137,11 @@ class _PatientRequestScreenState extends State<PatientRequestScreen> {
       await _requestService.createBloodRequest(request);
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('تم إرسال طلب الدم بنجاح'),
-          backgroundColor: AppColors.primaryTeal,
-        ),
-      );
+      AppToast.success(context, 'تم إرسال طلب الدم بنجاح');
       Navigator.of(context).maybePop();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('تعذر إرسال الطلب: $e'),
-          backgroundColor: AppColors.coralAccent,
-        ),
-      );
+      AppToast.error(context, 'تعذر إرسال الطلب', description: '$e');
     } finally {
       if (mounted) {
         setState(() => _isSubmitting = false);
@@ -170,7 +159,7 @@ class _PatientRequestScreenState extends State<PatientRequestScreen> {
           backgroundColor: AppColors.softBackground,
           foregroundColor: AppColors.textDark,
           elevation: 0,
-          title: const Text(
+          title: Text(
             'طلب تبرع بالدم',
             style: TextStyle(
               color: AppColors.textDark,
@@ -192,7 +181,7 @@ class _PatientRequestScreenState extends State<PatientRequestScreen> {
                       color: AppColors.lightTeal,
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
                         Icon(
                           Icons.bloodtype_rounded,
@@ -221,8 +210,8 @@ class _PatientRequestScreenState extends State<PatientRequestScreen> {
                       children: [
                         TextFormField(
                           controller: _patientNameController,
-                          style: const TextStyle(color: AppColors.textDark),
-                          decoration: const InputDecoration(
+                          style: TextStyle(color: AppColors.textDark),
+                          decoration: InputDecoration(
                             labelText: 'اسم المريض',
                             prefixIcon: Icon(
                               Icons.person_outline,
@@ -237,7 +226,7 @@ class _PatientRequestScreenState extends State<PatientRequestScreen> {
                           },
                         ),
                         const SizedBox(height: 14),
-                        const Text(
+                        Text(
                           'فصيلة الدم المطلوبة',
                           style: TextStyle(
                             color: AppColors.textDark,
@@ -279,8 +268,8 @@ class _PatientRequestScreenState extends State<PatientRequestScreen> {
                         TextFormField(
                           controller: _unitsController,
                           keyboardType: TextInputType.number,
-                          style: const TextStyle(color: AppColors.textDark),
-                          decoration: const InputDecoration(
+                          style: TextStyle(color: AppColors.textDark),
+                          decoration: InputDecoration(
                             labelText: 'عدد الوحدات المطلوبة',
                             prefixIcon: Icon(
                               Icons.water_drop_outlined,
@@ -296,7 +285,7 @@ class _PatientRequestScreenState extends State<PatientRequestScreen> {
                           },
                         ),
                         const SizedBox(height: 14),
-                        const Text(
+                        Text(
                           'درجة الاستعجال',
                           style: TextStyle(
                             color: AppColors.textDark,
@@ -345,62 +334,40 @@ class _PatientRequestScreenState extends State<PatientRequestScreen> {
                     title: 'الموقع والتواصل',
                     child: Column(
                       children: [
-                        DropdownButtonFormField<_FacilityOption>(
-                          initialValue: _facilities
-                              .where((f) => f.name == _selectedFacilityName)
-                              .firstOrNull,
+                        DropdownButtonFormField<HospitalModel>(
+                          initialValue: _selectedHospital,
                           isExpanded: true,
                           dropdownColor: AppColors.cardSurface,
-                          style: const TextStyle(color: AppColors.textDark),
-                          decoration: const InputDecoration(
-                            labelText: 'اختيار مستشفى أو بنك دم (اختياري)',
+                          style: TextStyle(color: AppColors.textDark),
+                          decoration: InputDecoration(
+                            labelText: 'اختيار مستشفى أو بنك دم',
                             prefixIcon: Icon(
                               Icons.apartment_outlined,
                               color: AppColors.primaryTeal,
                             ),
                           ),
-                          items: _facilities
+                          items: [...hospitalsList, _otherHospital]
                               .map(
-                                (facility) => DropdownMenuItem<_FacilityOption>(
-                                  value: facility,
+                                (hospital) => DropdownMenuItem<HospitalModel>(
+                                  value: hospital,
                                   child: Text(
-                                    '${facility.name} (${facility.city})',
+                                    '${hospital.name} (${hospital.city})',
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                               )
                               .toList(),
                           onChanged: _onFacilitySelected,
-                        ),
-                        const SizedBox(height: 14),
-                        TextFormField(
-                          controller: _hospitalNameController,
-                          style: const TextStyle(color: AppColors.textDark),
-                          onChanged: (value) {
-                            if (_selectedFacilityName != null &&
-                                value.trim() != _selectedFacilityName) {
-                              setState(() => _selectedFacilityName = null);
-                            }
-                          },
-                          decoration: const InputDecoration(
-                            labelText: 'اسم المستشفى أو المركز الطبي',
-                            prefixIcon: Icon(
-                              Icons.local_hospital_outlined,
-                              color: AppColors.primaryTeal,
-                            ),
-                          ),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return 'يرجى إدخال اسم المستشفى';
-                            }
-                            return null;
-                          },
+                          validator: (value) => value == null
+                              ? 'يرجى اختيار مستشفى أو بنك دم من القائمة'
+                              : null,
                         ),
                         const SizedBox(height: 14),
                         TextFormField(
                           controller: _cityController,
-                          style: const TextStyle(color: AppColors.textDark),
-                          decoration: const InputDecoration(
+                          readOnly: _selectedHospital?.id != 'other',
+                          style: TextStyle(color: AppColors.textDark),
+                          decoration: InputDecoration(
                             labelText: 'المدينة / المنطقة',
                             prefixIcon: Icon(
                               Icons.location_on_outlined,
@@ -418,8 +385,8 @@ class _PatientRequestScreenState extends State<PatientRequestScreen> {
                         TextFormField(
                           controller: _contactPhoneController,
                           keyboardType: TextInputType.phone,
-                          style: const TextStyle(color: AppColors.textDark),
-                          decoration: const InputDecoration(
+                          style: TextStyle(color: AppColors.textDark),
+                          decoration: InputDecoration(
                             labelText: 'رقم هاتف للتواصل',
                             prefixIcon: Icon(
                               Icons.phone_outlined,
@@ -433,12 +400,22 @@ class _PatientRequestScreenState extends State<PatientRequestScreen> {
                             return null;
                           },
                         ),
+                        const SizedBox(height: 4),
+                        CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: _shareContact,
+                          activeColor: AppColors.primaryTeal,
+                          onChanged: (value) => setState(() => _shareContact = value ?? false),
+                          title: const Text('أوافق على إظهار الاسم ورقم الهاتف للمتبرعين لمتابعة النداء'),
+                          controlAffinity: ListTileControlAffinity.leading,
+                          dense: true,
+                        ),
                         const SizedBox(height: 14),
                         TextFormField(
                           controller: _notesController,
                           maxLines: 3,
-                          style: const TextStyle(color: AppColors.textDark),
-                          decoration: const InputDecoration(
+                          style: TextStyle(color: AppColors.textDark),
+                          decoration: InputDecoration(
                             labelText: 'ملاحظات إضافية (اختياري)',
                             alignLabelWithHint: true,
                           ),
@@ -461,7 +438,7 @@ class _PatientRequestScreenState extends State<PatientRequestScreen> {
                         ),
                       ),
                       child: _isSubmitting
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 22,
                               height: 22,
                               child: CircularProgressIndicator(
@@ -469,7 +446,7 @@ class _PatientRequestScreenState extends State<PatientRequestScreen> {
                                 color: AppColors.cardSurface,
                               ),
                             )
-                          : const Text(
+                          : Text(
                               'إرسال طلب الدم',
                               style: TextStyle(
                                 fontSize: 16,
@@ -492,10 +469,7 @@ class _SectionCard extends StatelessWidget {
   final String title;
   final Widget child;
 
-  const _SectionCard({
-    required this.title,
-    required this.child,
-  });
+  const _SectionCard({required this.title, required this.child});
 
   @override
   Widget build(BuildContext context) {
@@ -511,19 +485,16 @@ class _SectionCard extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textDark,
               fontSize: 15.5,
               fontWeight: FontWeight.bold,
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'تأكد من مراجعة الحقول قبل الإرسال',
-            style: TextStyle(
-              color: AppColors.textMuted,
-              fontSize: 12,
-            ),
+            style: TextStyle(color: AppColors.textMuted, fontSize: 12),
           ),
           const SizedBox(height: 14),
           child,
