@@ -55,26 +55,31 @@ abstract final class AppStrings {
     'مطلوب': 'needed',
     'في': 'in',
     // ---------- أسماء المستشفيات والمواقع ----------
-    'مستشفى قصر العيني - بنك الدم الرئيسي': 'Kasr Al-Ainy Hospital - Main Blood Bank',
+    'مستشفى قصر العيني - بنك الدم الرئيسي':
+        'Kasr Al-Ainy Hospital - Main Blood Bank',
     'بنك الدم الإقليمي المركزي': 'Central Regional Blood Bank',
     'مستشفى الدمرداش الجامعي': 'El Demerdash University Hospital',
     'مستشفى عين شمس التخصصي': 'Ain Shams Specialized Hospital',
-    'مستشفى معهد ناصر للبحوث والعلاج': 'Nasser Institute Hospital for Research and Treatment',
+    'مستشفى معهد ناصر للبحوث والعلاج':
+        'Nasser Institute Hospital for Research and Treatment',
     'مستشفى الهلال الأحمر المصري': 'Egyptian Red Crescent Hospital',
     'مستشفى الشيخ زايد التخصصي': 'Sheikh Zayed Specialized Hospital',
     'مستشفى 6 أكتوبر الجامعي': '6th of October University Hospital',
     'مستشفى المنيرة العام': 'El Mounira General Hospital',
-    'مستشفى أبو الريش الياباني للأطفال': 'Abu El-Reesh Japanese Children’s Hospital',
+    'مستشفى أبو الريش الياباني للأطفال':
+        'Abu El-Reesh Japanese Children’s Hospital',
     'مستشفى المطرية التعليمي': 'El Matareya Teaching Hospital',
     'مستشفى هليوبوليس': 'Heliopolis Hospital',
     'مستشفى السلام الدولي': 'As-Salam International Hospital',
-    'مستشفى البنك الأهلي للرعاية المتكاملة': 'National Bank Hospital for Integrated Care',
+    'مستشفى البنك الأهلي للرعاية المتكاملة':
+        'National Bank Hospital for Integrated Care',
     'مستشفى إمبابة العام': 'Imbaba General Hospital',
     'مستشفى الهرم التخصصي': 'Al Haram Specialized Hospital',
     'مستشفى الشاطبي الجامعي': 'El Shatby University Hospital',
     'مستشفى سموحة الجامعي': 'Smouha University Hospital',
     'مستشفى رأس التين العام': 'Ras El-Tin General Hospital',
-    'مستشفى جمال عبد الناصر للتأمين الصحي': 'Gamal Abdel Nasser Health Insurance Hospital',
+    'مستشفى جمال عبد الناصر للتأمين الصحي':
+        'Gamal Abdel Nasser Health Insurance Hospital',
     'مستشفى المنصورة الجامعي': 'Mansoura University Hospital',
     'مستشفى طنطا الجامعي الرئيسي': 'Tanta University Main Hospital',
     'مستشفى الزقازيق الجامعي': 'Zagazig University Hospital',
@@ -175,7 +180,8 @@ abstract final class AppStrings {
     'طوارئ 24 ساعة': '24-hour emergency',
     'الحجز ما زال ساريًا': 'Your booking is still active',
     'يمكنك إعادة التأكيد بعد': 'You can confirm again after',
-    'يظل التأكيد ساريًا لمدة يومين': 'The confirmation stays active for two days',
+    'يظل التأكيد ساريًا لمدة يومين':
+        'The confirmation stays active for two days',
     'تعذر تأكيد التوجه': 'Could not confirm your visit',
     'مطلوب فصيلة O- بحالة حادّة بمستشفى السلام':
         'O- needed for a critical case at Al Salam Hospital',
@@ -291,6 +297,7 @@ abstract final class AppStrings {
     'قد لا تكون مؤهلًا للتبرع حاليًا. استشر مختص بنك الدم لتقييم حالتك.':
         'You may not be eligible right now. Ask a blood bank specialist to assess you.',
     'عرض المستشفيات ومواعيد بنك الدم': 'Show hospitals and blood bank hours',
+    'متابعة لاختيار طريقة التبرع': 'Continue to choose how to donate',
     // ---------- شاشة المستشفيات ----------
     'المستشفيات ومواعيد بنوك الدم': 'Hospitals and blood bank hours',
     'ابحث باسم المستشفى أو المنطقة...': 'Search by hospital or area...',
@@ -312,6 +319,31 @@ abstract final class AppStrings {
     'ملغي': 'Cancelled',
     'عاجل': 'Urgent',
     'وحدة مطلوبة': 'units needed',
+    // ---------- طلب التبرع بالدم ----------
+    'طلب تبرع بالدم': 'Blood donation request',
+    'أدخل بيانات الحالة بدقة ليتمكن المتبرعون القريبون من الوصول والاستجابة سريعاً.':
+        'Enter the case details accurately so nearby donors can respond quickly.',
+    'بيانات المريض وفصيلة الدم': 'Patient and blood type details',
+    'اسم المريض': 'Patient name',
+    'يرجى إدخال اسم المريض': 'Enter the patient name',
+    'فصيلة الدم المطلوبة': 'Required blood type',
+    'عدد الوحدات المطلوبة': 'Number of units needed',
+    'أدخل عدداً صحيحاً أكبر من صفر': 'Enter a whole number greater than zero',
+    'درجة الاستعجال': 'Urgency level',
+    'حرج جداً': 'Critical',
+    'الموقع والتواصل': 'Location and contact',
+    'اختيار مستشفى أو بنك دم': 'Choose a hospital or blood bank',
+    'يرجى اختيار مستشفى أو بنك دم من القائمة':
+        'Choose a hospital or blood bank from the list',
+    'المدينة / المنطقة': 'City / area',
+    'يرجى إدخال المدينة أو المنطقة': 'Enter the city or area',
+    'رقم هاتف للتواصل': 'Contact phone number',
+    'يرجى إدخال رقم هاتف صحيح': 'Enter a valid phone number',
+    'أوافق على إظهار الاسم ورقم الهاتف للمتبرعين لمتابعة النداء':
+        'I agree to show my name and phone number to donors responding to this request',
+    'ملاحظات إضافية (اختياري)': 'Additional notes (optional)',
+    'إرسال طلب الدم': 'Submit blood request',
+    'تأكد من مراجعة الحقول قبل الإرسال': 'Review the fields before submitting',
   };
 
   static String t(String arabic) {

@@ -4,7 +4,7 @@ import '../core/strings/app_strings.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/app_bottom_navigation_bar.dart';
 import '../core/widgets/app_top_bar.dart';
-import 'hospitals_screen.dart';
+import 'donation_choice_screen.dart';
 
 class EligibilityScreen extends StatefulWidget {
   const EligibilityScreen({super.key});
@@ -16,7 +16,6 @@ class EligibilityScreen extends StatefulWidget {
 }
 
 class _EligibilityScreenState extends State<EligibilityScreen> {
-
   String? _lastDonation = 'first';
   bool? _hasCondition = false;
   bool? _feelsWell = true;
@@ -27,22 +26,22 @@ class _EligibilityScreenState extends State<EligibilityScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        backgroundColor: AppColors.page,
-        bottomNavigationBar: const AppBottomNavigationBar(
-          selectedTab: AppBottomTab.home,
+      backgroundColor: AppColors.page,
+      bottomNavigationBar: const AppBottomNavigationBar(
+        selectedTab: AppBottomTab.home,
+      ),
+      appBar: const AppTopBar(title: 'التقييم الطبي المبدئي', showBack: true),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          children: [
+            _buildIntro(),
+            const SizedBox(height: 15),
+            _buildQuestionnaire(),
+          ],
         ),
-        appBar: const AppTopBar(title: 'التقييم الطبي المبدئي', showBack: true),
-        body: SafeArea(
-          top: false,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-            children: [
-              _buildIntro(),
-              const SizedBox(height: 15),
-              _buildQuestionnaire(),
-            ],
-          ),
-        ),
+      ),
     );
   }
 
@@ -68,7 +67,11 @@ class _EligibilityScreenState extends State<EligibilityScreen> {
           SizedBox(height: 3),
           Tr(
             'أسئلة بسيطة للتأكد من استعدادك للتبرع قبل التوجه للمستشفى.',
-            style: TextStyle(color: AppColors.inkMute, fontSize: 12, height: 1.45),
+            style: TextStyle(
+              color: AppColors.inkMute,
+              fontSize: 12,
+              height: 1.45,
+            ),
           ),
         ],
       ),
@@ -127,10 +130,7 @@ class _EligibilityScreenState extends State<EligibilityScreen> {
                 value: 'first',
                 child: Tr('هذه أول مرة أتبرع فيها'),
               ),
-              DropdownMenuItem(
-                value: 'recent',
-                child: Tr('منذ أقل من ٣ أشهر'),
-              ),
+              DropdownMenuItem(value: 'recent', child: Tr('منذ أقل من ٣ أشهر')),
               DropdownMenuItem(
                 value: 'overThreeMonths',
                 child: Tr('منذ ٣ أشهر أو أكثر'),
@@ -178,7 +178,7 @@ class _EligibilityScreenState extends State<EligibilityScreen> {
             child: FilledButton(
               onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const HospitalsScreen()),
+                MaterialPageRoute(builder: (_) => const DonationChoiceScreen()),
               ),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.teal,
@@ -193,7 +193,7 @@ class _EligibilityScreenState extends State<EligibilityScreen> {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              child: Tr('عرض المستشفيات ومواعيد بنك الدم'),
+              child: Tr('متابعة لاختيار طريقة التبرع'),
             ),
           ),
         ],
@@ -266,9 +266,7 @@ class _EligibilityScreenState extends State<EligibilityScreen> {
         ? 'بناءً على إجاباتك، أنت مؤهل مبدئيًا للتبرع! وسيتم الفحص النهائي بالبنك.'
         : 'قد لا تكون مؤهلًا للتبرع حاليًا. استشر مختص بنك الدم لتقييم حالتك.';
     final color = eligible ? AppColors.teal : AppColors.warnInk;
-    final background = eligible
-        ? AppColors.tealSoft
-        : AppColors.warnSoft;
+    final background = eligible ? AppColors.tealSoft : AppColors.warnSoft;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),

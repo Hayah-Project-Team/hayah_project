@@ -13,7 +13,7 @@ import '../services/emergency_feed_service.dart';
 import '../services/user_service.dart';
 import '../services/user_count_service.dart';
 import '../services/emergency_notification_read_service.dart';
-import 'donation_choice_screen.dart';
+import 'eligibility_screen.dart';
 import 'emergency_feed_screen.dart';
 import 'notifications_screen.dart';
 import 'patient_request_screen.dart';
@@ -139,9 +139,8 @@ class _HomeScreenState extends State<HomeScreen>
               accentLight: AppColors.tealSoft,
               hovered: _hoveredCard == 0,
               onHover: (value) => _setHover(0, value),
-              onTap: () => Navigator.of(
-                context,
-              ).pushNamed(DonationChoiceScreen.routeName),
+              onTap: () =>
+                  Navigator.of(context).pushNamed(EligibilityScreen.routeName),
             ),
             const SizedBox(height: 12),
             _optionCard(
@@ -277,16 +276,20 @@ class _HomeScreenState extends State<HomeScreen>
   Widget _bellButton() => StreamBuilder<List<EmergencyRequestModel>>(
     stream: _activeEmergencies,
     builder: (context, snapshot) {
-      final hasNewEmergencies = snapshot.data?.any(
+      final hasNewEmergencies =
+          snapshot.data?.any(
             (request) => !_readNotificationIds.contains(request.id),
-          ) ?? false;
+          ) ??
+          false;
       return Stack(
         clipBehavior: Clip.none,
         children: [
           InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: () async {
-              await Navigator.of(context).pushNamed(NotificationsScreen.routeName);
+              await Navigator.of(
+                context,
+              ).pushNamed(NotificationsScreen.routeName);
               await _loadReadNotifications();
             },
             onHover: (value) => setState(() => _bellHovered = value),
