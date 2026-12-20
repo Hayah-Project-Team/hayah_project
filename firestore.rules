@@ -2,15 +2,11 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    function userCountPath() {
-      return /databases/$(database)/documents/public_stats/user_count;
-    }
-
     function counterIncreasedByOne() {
-      let newCount = getAfter(userCountPath()).data.count;
+      let newCount = getAfter(/databases/$(database)/documents/public_stats/user_count).data.count;
       return newCount is int
-        && newCount == (exists(userCountPath())
-          ? get(userCountPath()).data.count + 1
+        && newCount == (exists(/databases/$(database)/documents/public_stats/user_count)
+          ? get(/databases/$(database)/documents/public_stats/user_count).data.count + 1
           : 1);
     }
 
