@@ -36,7 +36,7 @@ class _HomeScreenState extends State<HomeScreen>
   final _emergencyFeedService = EmergencyFeedService();
   late final Stream<List<EmergencyRequestModel>> _activeEmergencies =
       _emergencyFeedService.watchActiveRequests();
-  late final Future<int> _donorsCount = UserCountService().countUsers();
+  late final Stream<int> _donorsCount = UserCountService().watchCount();
   final _notificationReadService = EmergencyNotificationReadService();
   Set<String> _readNotificationIds = {};
 
@@ -566,8 +566,8 @@ class _HomeScreenState extends State<HomeScreen>
         Row(
           children: [
             Expanded(
-              child: FutureBuilder<int>(
-                future: _donorsCount,
+              child: StreamBuilder<int>(
+                stream: _donorsCount,
                 builder: (_, s) {
                   final value = s.hasError
                       ? Tooltip(

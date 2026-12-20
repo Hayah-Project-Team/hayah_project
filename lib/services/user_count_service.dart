@@ -11,6 +11,16 @@ class UserCountService {
   final FirebaseAuth _auth;
   static const _statsId = 'user_count';
 
+  Stream<int> watchCount() {
+    return _db.collection('public_stats').doc(_statsId).snapshots().map((
+      snapshot,
+    ) {
+      final value = snapshot.data()?['count'];
+      if (value is num) return value.toInt();
+      return _auth.currentUser == null ? 0 : 1;
+    });
+  }
+
   Future<int> countUsers() async {
     final uid = _auth.currentUser?.uid;
     if (uid != null) {

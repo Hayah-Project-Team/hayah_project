@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/app_bottom_navigation_bar.dart';
 import '../core/widgets/app_toast.dart';
+import '../core/widgets/app_top_bar.dart';
 import '../models/blood_request_model.dart';
 import '../models/hospital_booking_model.dart';
 import '../models/profile_model.dart';
@@ -136,6 +137,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: AppColors.page,
+        appBar: const AppTopBar(title: 'حساب', showBack: false),
         body: SafeArea(
           child: _loading
               ? const Center(
@@ -308,7 +310,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     if (request.city.isNotEmpty)
                       Text(
                         request.city,
-                        style: TextStyle(color: AppColors.inkMute, fontSize: 12),
+                        style: TextStyle(
+                          color: AppColors.inkMute,
+                          fontSize: 12,
+                        ),
                       ),
                   ],
                 ),
@@ -405,9 +410,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         initialValue: _bloodTypes.contains(bloodType)
                             ? bloodType
                             : _bloodTypes.first,
-                        decoration: const InputDecoration(labelText: 'فصيلة الدم'),
+                        decoration: const InputDecoration(
+                          labelText: 'فصيلة الدم',
+                        ),
                         items: _bloodTypes
-                            .map((type) => DropdownMenuItem(value: type, child: Text(type)))
+                            .map(
+                              (type) => DropdownMenuItem(
+                                value: type,
+                                child: Text(type),
+                              ),
+                            )
                             .toList(),
                         onChanged: (value) => setDialogState(
                           () => bloodType = value ?? bloodType,
@@ -415,18 +427,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
-                        initialValue: ['critical', 'urgent', 'normal'].contains(urgency)
+                        initialValue:
+                            ['critical', 'urgent', 'normal'].contains(urgency)
                             ? urgency
                             : 'urgent',
-                        decoration: const InputDecoration(labelText: 'درجة الاستعجال'),
-                        items: const [
-                          DropdownMenuItem(value: 'critical', child: Text('حرج جدًا')),
-                          DropdownMenuItem(value: 'urgent', child: Text('عاجل')),
-                          DropdownMenuItem(value: 'normal', child: Text('عادي')),
-                        ],
-                        onChanged: (value) => setDialogState(
-                          () => urgency = value ?? urgency,
+                        decoration: const InputDecoration(
+                          labelText: 'درجة الاستعجال',
                         ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'critical',
+                            child: Text('حرج جدًا'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'urgent',
+                            child: Text('عاجل'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'normal',
+                            child: Text('عادي'),
+                          ),
+                        ],
+                        onChanged: (value) =>
+                            setDialogState(() => urgency = value ?? urgency),
                       ),
                       const SizedBox(height: 6),
                       CheckboxListTile(
@@ -437,9 +460,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           'السماح بعرض الاسم ورقم الهاتف للمتبرعين',
                           style: TextStyle(fontSize: 13),
                         ),
-                        onChanged: (value) => setDialogState(
-                          () => shareContact = value ?? false,
-                        ),
+                        onChanged: (value) =>
+                            setDialogState(() => shareContact = value ?? false),
                       ),
                     ],
                   ),
@@ -501,8 +523,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     child: TextFormField(
       controller: controller,
       keyboardType: keyboardType,
-      validator: validator ??
-          (value) => value == null || value.trim().isEmpty ? 'أدخل $label' : null,
+      validator:
+          validator ??
+          (value) =>
+              value == null || value.trim().isEmpty ? 'أدخل $label' : null,
       maxLines: maxLines,
       decoration: InputDecoration(labelText: label),
     ),
